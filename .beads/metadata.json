@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "fluentbooking",
+  "project_id": "d0bb8486-90bd-4c40-914f-268ad48c52ba"
+}

@@ -1,0 +1,73 @@
+# FluentBooking REST API: build contract
+
+Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.php` and the controllers), live calls against the test site nodes-lab.anypress.site, then the vendor docs (https://github.com/WPManageNinja/fluent-booking-developer-docs, `docs/restapi/`). Where they disagree, the source and the live site win and the difference is listed in §5. Checked 2026-12-05.
+
+## 1. Connection
+
+- Base URL `{site}/wp-json/fluent-booking/v2`; on plain permalinks `{site}/?rest_route=/fluent-booking/v2/...`. The credential handles both.
+- Auth: WordPress application password, HTTP Basic. Unauthenticated calls get 401.
+- Permissions come from policies per route group (CalendarPolicy, CalendarEventPolicy, MeetingPolicy, AvailabilityPolicy, UserPolicy). An administrator sees everything; a team member sees their own calendar and bookings. A route for an event type that isn't on the given calendar answers 403; an unknown booking answers 404.
+- Credential test: `GET /calendars?per_page=1`.
+
+## 2. Response shapes
+
+| Route | Root | Notes |
+|---|---|---|
+| `GET /calendars` | `calendars` | Laravel paginator (`data`, `total`, `per_page`, `last_page`); each calendar carries its event types in `slots`. Search is `query[search]` |
+| `GET /calendars/{id}` | `calendar` | with `slots` |
+| `POST /calendars` | `calendar`, `slot`, `redirect_url` | creates the calendar and its first event type |
+| `GET /calendars/{id}/events/{event_id}` | `calendar_event` | |
+| `POST /calendars/{id}/events` | `slot` | |
+| `POST /calendars/{id}/events/{event_id}/details` | `event` | |
+| `POST /calendars/{id}/clone-event/{event_id}` | `slot` | `new_calendar_id` copies to another calendar |
+| `GET /bookings/slots/{event_id}` | `available_slots`, `timezone` | `available_slots` is date → list of `{start, end, remaining}` |
+| `POST /bookings/create/{event_id}` | `booking` | `event_time` (`Y-m-d H:i:s` in `timezone`), `timezone`, `name`, `email`, optional `guests[]`, `message`, `phone_number`, `location_type`, `location_description`, `ignore_availability`, `source_url` |
+| `POST /bookings/reschedule/{event_id}/{id}` | `booking` | same time pair, plus `reason`, `ignore_availability` |
+| `GET /schedules` | `schedules` | paginator plus `pending_count`, `no_show_count`, `cancelled_count` on page 1 |
+| `GET /schedules/{id}` | `schedule` | |
+| `PUT /schedules/{id}` | message | `{column, value}`; for status also `cancel_reason` / `reject_reason` |
+| `GET /schedules/{id}/activities` | `activities` | |
+| `GET /availability` | `availabilities` | paginator; `filters[author]` = host user ID |
+| `GET/POST /availability/{id}` | `schedule` | POST body `{schedule: {settings: {timezone, weekly_schedules, date_overrides}}}` |
+| `POST /availability/{id}/update-title` | `title`, message | |
+| `POST /availability/{id}/update-status` | message | makes it the host's default |
+| `GET /admin/all-hosts` | `hosts` | `{id, name, label, avatar, calendar_id, deleted_user}` |
+| `GET /reports` | `overview` | one widget per figure; each has an inline SVG `icon` the node drops. `startTime`/`endTime` in site time, both or neither |
+
+Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH:MM'}]}}` in the schedule's or calendar's time zone; the plugin stores them in UTC.
+
+## 3. Resource → operation map (0.1.0)
+
+| Resource | Operations |
+|---|---|
+| Calendar | Create (with first event type), Delete, Get, Get Many, Update (description only: the route changes nothing else) |
+| Event Type | Clone, Create, Delete, Get, Get Available Times, Get Many, Set Availability, Update |
+| Booking | Change Status, Create, Delete, Get, Get Activities, Get Many, Reschedule, Send Confirmation Email, Update |
+| Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update |
+| Host | Get Many |
+| Report | Get Overview |
+| Trigger (polling) | New Booking (`latest_bookings`, `created_at`), Booking Cancelled (`cancelled`, `updated_at`); optional calendar |
+
+Left out on purpose: admin settings, integrations, email notification templates, booking fields, payment settings, CRM links (FluentCRM node covers contacts), export (CSV download), slug check, event order.
+
+## 4. Pro
+
+Outgoing webhooks, group and round-robin event types, payments and paid integrations need Pro. No Pro licence exists yet: a webhook trigger (beads `fluentbooking-9cy`) waits.
+
+## 5. Verified quirks (docs vs. reality)
+
+1. `PUT /schedules/{id}` body is `{column, value}` (plus `cancel_reason`, `reject_reason`), one column per call. The docs show the booking's model fields.
+2. `GET /schedules` returns `schedules` (paginator) plus counts, not `bookings`.
+3. `GET /availability` returns `availabilities: {data, total, per_page, ...}`; `GET /availability/{id}` returns `schedule`.
+4. Calendar and event type response keys differ from the docs (`calendar.slots`, `calendar_event`, `slot`, `event`).
+5. Free sites book only `single` event types. Booking a `group` event type answers HTTP 200 with only a `message` (no `booking`).
+6. `filters[event]` on the bookings list is ignored unless `filters[author]` (a calendar ID) is also set.
+7. `POST /availability/{id}` rewrites `date_overrides` from the body: leaving them out removes them.
+8. The `cancelled` period lists rejected bookings too.
+
+Items 1–4 are documentation mismatches to report on the wordpress.org FluentBooking forum in one batch, once the node ships.
+
+## 6. Open items
+
+- Pro webhook trigger, after a Pro site exists.
+- Recheck §5 on the next FluentBooking release.
