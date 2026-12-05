@@ -45,6 +45,9 @@
 #
 # ─── RELEASE PROCESS ───────────────────────────────────────────────────────────
 #
+# First release only: add a one-time NPM_TOKEN secret, which publishes
+# directly; then add the stage-only trusted publisher and delete the secret.
+#
 # Merge a PR to main that bumps "version" in package.json (and CHANGELOG.md).
 # On that push the `check` job sees the version is not on npm, `publish`
 # stages it with provenance, and `tag` pushes the matching git tag.
@@ -98,6 +101,9 @@ jobs:
     needs: check
     if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    env:
+      # True only while the one-time NPM_TOKEN secret exists (first release).
+      HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
 
     permissions:
       # Required to mint an OIDC token for npm provenance attestation.
@@ -113,6 +119,7 @@ jobs:
         with:
           node-version: 'lts/*'
           cache: 'npm'
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
         run: 'npm ci'
@@ -125,7 +132,18 @@ jobs:
           npm run lint
           npm run build
 
+      - name: Publish to npm (first release, one-time token)
+        # A trusted publisher can only be added once the package exists, so
+        # the first version is published with a short-lived NPM_TOKEN secret.
+        # Delete the secret after the first release; later versions stage.
+        if: env.HAS_TOKEN == 'true'
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RELEASE_MODE: 'true'
+
       - name: Stage on npm
+        if: env.HAS_TOKEN != 'true'
         # Trusted Publishing (OIDC, no token). The npm trusted publisher for
         # this package allows only `npm stage publish`, so every version waits
         # on npmjs.com until a maintainer approves it with 2FA (Staged Packages
