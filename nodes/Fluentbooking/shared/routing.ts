@@ -338,7 +338,25 @@ export function outputFields(
 	];
 }
 
-/** preSend factory: merges fixed values into the request body. */
+const isPlainObject = (value: unknown): value is IDataObject =>
+	value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** Merges `values` into `target`, nested objects key by key; `target` is not changed. */
+export function deepMerge(target: IDataObject, values: IDataObject): IDataObject {
+	const merged: IDataObject = { ...target };
+	for (const [key, value] of Object.entries(values)) {
+		const current = merged[key];
+		merged[key] =
+			isPlainObject(current) && isPlainObject(value) ? deepMerge(current, value) : value;
+	}
+	return merged;
+}
+
+/**
+ * preSend factory: merges fixed values into the request body. Nested objects
+ * are merged, so values that parameters already put under the same key (for
+ * example `calendar.author_timezone` next to a fixed `calendar.type`) stay.
+ */
 export function addToBody(values: IDataObject): PreSendAction {
 	return async function (
 		this: IExecuteSingleFunctions,
@@ -346,7 +364,7 @@ export function addToBody(values: IDataObject): PreSendAction {
 	): Promise<IHttpRequestOptions> {
 		return {
 			...requestOptions,
-			body: { ...((requestOptions.body as IDataObject) ?? {}), ...values },
+			body: deepMerge((requestOptions.body as IDataObject) ?? {}, values),
 		};
 	};
 }
