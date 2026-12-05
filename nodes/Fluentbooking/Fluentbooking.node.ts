@@ -1,6 +1,7 @@
 import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
 import { listSearch } from './listSearch';
 import { calendarFields, calendarOperations } from './resources/calendar';
+import { eventTypeFields, eventTypeOperations } from './resources/eventType';
 import { hostFields, hostOperations } from './resources/host';
 
 export class Fluentbooking implements INodeType {
@@ -40,12 +41,15 @@ export class Fluentbooking implements INodeType {
 				noDataExpression: true,
 				options: [
 					{ name: 'Calendar', value: 'calendar' },
+					{ name: 'Event Type', value: 'eventType' },
 					{ name: 'Host', value: 'host' },
 				],
 				default: 'calendar',
 			},
 			calendarOperations,
 			...calendarFields,
+			eventTypeOperations,
+			...eventTypeFields,
 			hostOperations,
 			...hostFields,
 		],
