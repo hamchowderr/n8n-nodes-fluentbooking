@@ -1,0 +1,437 @@
+[
+ {
+  "m": "GET",
+  "p": "/calendars",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/check-slug",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/location-fields",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}",
+  "pro": false
+ },
+ {
+  "m": "DELETE",
+  "p": "/calendars/{id}",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/event-schema",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/sharing-settings",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/sharing-settings",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/event-order",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/clone-event/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "PUT",
+  "p": "/calendars/{id}/events/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "DELETE",
+  "p": "/calendars/{id}/events/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/availability",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/details",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/availability",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/limits",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/email-notifications",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/email-notifications",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/email-notifications/clone",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/booking-fields",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/booking-fields",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/payment-settings",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/admin/remaining-hosts",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/admin/other-hosts",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/admin/all-hosts",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/events/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/bookings",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/bookings/event/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/bookings/slots/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/bookings/create/{event_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/bookings/reschedule/{event_id}/{id}/slots",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/bookings/reschedule/{event_id}/{id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/export",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/crm-contact-prefill",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/crm-contact-search",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/{id}",
+  "pro": false
+ },
+ {
+  "m": "DELETE",
+  "p": "/schedules/{id}",
+  "pro": false
+ },
+ {
+  "m": "PUT",
+  "p": "/schedules/{id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/{id}/activities",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/{id}/meta-info",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/{id}/crm-contact",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/{id}/crm-options",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/schedules/{id}/crm-contact/tags",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/schedules/{id}/crm-contact/lists",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/schedules/{id}/send-confirmation-email",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/group-bookings/{group_id}/attendees",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/integrations",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/integrations",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/settings/general",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/general",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/payment",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/theme",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/settings/menu",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/settings/global-modules",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/settings/pages",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/global-modules",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/addons-settings",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/install-plugin",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/optin",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/settings/mcp",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/mcp",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/settings/mcp/install-adapter",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/availability",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/availability",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/availability/{schedule_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/availability/{schedule_id}/usages",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/availability/{schedule_id}",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/availability/{schedule_id}/update-title",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/availability/{schedule_id}/update-status",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/availability/{schedule_id}/clone",
+  "pro": false
+ },
+ {
+  "m": "DELETE",
+  "p": "/availability/{schedule_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/reports",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/reports/graph-reports",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/reports/activities",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/integrations",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/integrations/clone",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/integrations/{integration_id}",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/integrations/{integration_id}",
+  "pro": false
+ },
+ {
+  "m": "DELETE",
+  "p": "/calendars/{id}/events/{event_id}/integrations/{integration_id}",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/integrations/{integration_id}/merge-fields",
+  "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/integrations/{integration_id}/config-field-options",
+  "pro": false
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/integrations/{integration_id}/crm-taxonomy",
+  "pro": false
+ }
+]
