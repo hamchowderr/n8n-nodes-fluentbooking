@@ -1,5 +1,9 @@
 import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
 import { listSearch } from './listSearch';
+import {
+	availabilityScheduleFields,
+	availabilityScheduleOperations,
+} from './resources/availabilitySchedule';
 import { bookingFields, bookingOperations } from './resources/booking';
 import { calendarFields, calendarOperations } from './resources/calendar';
 import { eventTypeFields, eventTypeOperations } from './resources/eventType';
@@ -41,6 +45,7 @@ export class Fluentbooking implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{ name: 'Availability Schedule', value: 'availabilitySchedule' },
 					{ name: 'Booking', value: 'booking' },
 					{ name: 'Calendar', value: 'calendar' },
 					{ name: 'Event Type', value: 'eventType' },
@@ -48,6 +53,8 @@ export class Fluentbooking implements INodeType {
 				],
 				default: 'booking',
 			},
+			availabilityScheduleOperations,
+			...availabilityScheduleFields,
 			bookingOperations,
 			...bookingFields,
 			calendarOperations,
