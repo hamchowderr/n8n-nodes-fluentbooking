@@ -59,7 +59,9 @@ describe('weeklyHoursToBody', () => {
 
 describe('locationSetting', () => {
 	it('keeps only the field each location type uses', () => {
-		expect(locationSetting({ type: 'online_meeting', title: 'Zoom', meetingLink: 'https://x' })).toEqual({
+		expect(
+			locationSetting({ type: 'online_meeting', title: 'Zoom', meetingLink: 'https://x' }),
+		).toEqual({
 			type: 'online_meeting',
 			title: 'Zoom',
 			meeting_link: 'https://x',
@@ -106,7 +108,10 @@ describe('wallClockTime', () => {
 
 describe('eventTimeToBody', () => {
 	it('sends event_time and timezone', async () => {
-		const { ctx } = context({ eventTime: '2026-12-07T15:00:00.000Z', timezone: 'America/New_York' });
+		const { ctx } = context({
+			eventTime: '2026-12-07T15:00:00.000Z',
+			timezone: 'America/New_York',
+		});
 		const out = await eventTimeToBody.call(ctx, request({ name: 'Ada' }));
 		expect(out.body).toEqual({
 			name: 'Ada',
@@ -128,7 +133,9 @@ describe('flattenSlots', () => {
 		expect(
 			flattenSlots(
 				{
-					'2026-12-07': [{ start: '2026-12-07 09:00:00', end: '2026-12-07 09:30:00', remaining: 1 }],
+					'2026-12-07': [
+						{ start: '2026-12-07 09:00:00', end: '2026-12-07 09:30:00', remaining: 1 },
+					],
 					'2026-12-08': [],
 				},
 				'UTC',
@@ -143,5 +150,38 @@ describe('flattenSlots', () => {
 			},
 		]);
 		expect(flattenSlots(null, 'UTC')).toEqual([]);
+	});
+});
+
+describe('asSchedule', () => {
+	it('renames a stored schedule row to the shape Get returns', async () => {
+		const { asSchedule } = await import('../nodes/Fluentbooking/resources/availabilitySchedule');
+		const { ctx } = context({});
+		const row = {
+			id: 4,
+			object_id: 1,
+			key: 'Hours',
+			value: { timezone: 'UTC' },
+			created_at: 'x',
+			updated_at: 'y',
+		};
+		const out = await asSchedule.call(ctx, [{ json: row }], {
+			statusCode: 200,
+			headers: {},
+			body: {},
+		});
+		expect(out[0].json).toEqual({
+			id: 4,
+			title: 'Hours',
+			host_user_id: 1,
+			settings: { timezone: 'UTC' },
+			created_at: 'x',
+			updated_at: 'y',
+		});
+		const read = { id: 3, title: 'Weekend Hours' };
+		expect(
+			(await asSchedule.call(ctx, [{ json: read }], { statusCode: 200, headers: {}, body: {} }))[0]
+				.json,
+		).toBe(read);
 	});
 });
