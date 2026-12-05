@@ -138,10 +138,10 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 |---|---|---|---|---|
 | H1 | `npm run lint` clean, including warnings. | test-your-node_node-linter, AGENTS.md | lint | ✅ |
 | H2 | `npm run build` clean. | using-the-n8n-node-tool | CI | ✅ |
-| H3 | Node runs in a real n8n with `npm run dev` (container from n8n 3.0; Docker or Podman, or `--external-n8n`). Restart `dev` after changing a description. | run-your-node-locally, troubleshooting | review | ⬜ live run on local n8n 2.50.6 against nodes-lab before the release |
+| H3 | Node runs in a real n8n with `npm run dev` (container from n8n 3.0; Docker or Podman, or `--external-n8n`). Restart `dev` after changing a description. | run-your-node-locally, troubleshooting | review | ✅ 2026-12-05: local n8n 2.50.6 ran every operation of all 6 resources against nodes-lab (FluentBooking 2.6.0) through webhook workflows, plus the trigger (both events fired once each) and an AI Agent using three FluentBooking tools. Send Confirmation Email reaches FluentBooking, which reports the lab cannot send mail |
 | H4 | `npx @n8n/scan-community-package n8n-nodes-<name>` passes (runs against the published npm package). | verification-guidelines | scan | ⬜ after first publish |
 | H5 | Unit tests (ours): every operation's method, URL, query and body keys match the vendor OpenAPI; every custom preSend/postReceive/pagination/listSearch/poll function; the error mapper per status. | ours | test | ✅ |
-| H6 | End-to-end (ours): the built node executed by n8n's own routing engine against a mock plugin server. | ours | review | ⬜ same run |
+| H6 | End-to-end (ours): the built node executed by n8n's own routing engine against a mock plugin server. | ours | review | ✅ 2026-12-05: same run, through n8n's routing engine against the live lab; it found and fixed the nested body merge (Calendar Create), the schedule write output shape and the location title hint |
 
 ## I. Documentation
 
