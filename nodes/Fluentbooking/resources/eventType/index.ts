@@ -267,7 +267,8 @@ export const eventTypeFields: INodeProperties[] = [
 	{
 		displayName: 'Location Title',
 		name: 'locationTitle',
-		description: 'The name of the location shown to attendees, e.g. Zoom or Head Office',
+		description:
+			"The name of the location shown to attendees, e.g. Zoom or Head Office. FluentBooking requires it for a 'Custom' location on Create and an 'In Person (Organizer Address)' location on Update.",
 		type: 'string',
 		default: '',
 		displayOptions: { show: show(withLocation) },
@@ -346,13 +347,16 @@ export const eventTypeFields: INodeProperties[] = [
 	},
 	{
 		...scheduleLocator,
-		displayOptions: { show: { ...show(['setAvailability']), availabilityType: ['existing_schedule'] } },
+		displayOptions: {
+			show: { ...show(['setAvailability']), availabilityType: ['existing_schedule'] },
+		},
 		routing: { send: { preSend: [parameterToBody('scheduleId', 'availability_id')] } },
 	},
 	{
 		displayName: 'Available Days',
 		name: 'days',
-		description: "Days of the week the event type takes bookings, between 'Start Time' and 'End Time'",
+		description:
+			"Days of the week the event type takes bookings, between 'Start Time' and 'End Time'",
 		type: 'multiOptions',
 		options: WEEKDAY_OPTIONS,
 		default: ['mon', 'tue', 'wed', 'thu', 'fri'],
@@ -412,7 +416,8 @@ export const eventTypeFields: INodeProperties[] = [
 			send: {
 				type: 'query',
 				property: 'start_date',
-				value: '={{ $value ? (String($value).length === 10 ? $value + " 00:00:00" : $value) : undefined }}',
+				value:
+					'={{ $value ? (String($value).length === 10 ? $value + " 00:00:00" : $value) : undefined }}',
 			},
 		},
 	},
