@@ -29,7 +29,10 @@ const EVENTS: Record<string, PollEvent> = {
 };
 
 export interface Cursor {
-	/** The newest time seen, as the site returns it (UTC, `Y-m-d H:i:s`). Empty: nothing existed yet. */
+	/**
+	 * The newest time seen, as the site returns it: ISO 8601 in UTC, such as
+	 * `2026-12-05T19:48:37+00:00`, which sorts as a string. Empty: nothing existed yet.
+	 */
 	time: string;
 	/** IDs of the bookings seen at `time`. */
 	ids: string[];
@@ -41,7 +44,7 @@ const MAX_PAGES = 20;
 const idOf = (record: IDataObject) => String(record.id ?? '');
 const timeOf = (record: IDataObject, field: string) => String(record[field] ?? '');
 
-/** Whether a booking came after the cursor. `Y-m-d H:i:s` strings sort as dates. */
+/** Whether a booking came after the cursor. The site's UTC timestamps sort as strings. */
 export function isNew(record: IDataObject, cursor: Cursor, timeField: string): boolean {
 	const time = timeOf(record, timeField);
 	if (time > cursor.time) return true;
