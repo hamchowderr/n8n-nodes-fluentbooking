@@ -120,6 +120,23 @@ describe('preSend helpers', () => {
 		const out = await addToBody({ role: 'member' }).call(ctx, { url: '/x', body: { a: 1 } });
 		expect(out.body).toEqual({ a: 1, role: 'member' });
 	});
+
+	it('addToBody keeps nested values that parameters already set', async () => {
+		const { ctx } = context({});
+		const out = await addToBody({
+			calendar: { type: 'simple', slot: { event_type: 'single' } },
+		}).call(ctx, {
+			url: '/x',
+			body: { calendar: { author_timezone: 'UTC', slot: { title: 'Call' } } },
+		});
+		expect(out.body).toEqual({
+			calendar: {
+				author_timezone: 'UTC',
+				type: 'simple',
+				slot: { title: 'Call', event_type: 'single' },
+			},
+		});
+	});
 });
 
 describe('getManyFields', () => {
