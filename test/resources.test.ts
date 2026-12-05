@@ -1,0 +1,78 @@
+import type { INodeProperties, INodePropertyOptions } from 'n8n-workflow';
+import { describe, expect, it } from 'vitest';
+import { Fluentbooking } from '../nodes/Fluentbooking/Fluentbooking.node';
+
+const properties = new Fluentbooking().description.properties;
+
+/** Every property (collection options included) shown for a resource and operation. */
+function fieldsFor(resource: string, operation: string): INodeProperties[] {
+	return properties
+		.filter((property) => {
+			const show = property.displayOptions?.show;
+			return (
+				property.name !== 'operation' &&
+				show?.resource?.includes(resource) &&
+				show?.operation?.includes(operation)
+			);
+		})
+		.flatMap((property) => [
+			property,
+			...((property.options ?? []) as INodeProperties[]).filter(
+				(option) => typeof option === 'object' && 'type' in option,
+			),
+		]);
+}
+
+function sendOf(resource: string, operation: string, name: string) {
+	const field = fieldsFor(resource, operation).find((property) => property.name === name);
+	expect(field, `${resource}.${operation} has '${name}'`).toBeDefined();
+	return field?.routing?.send;
+}
+
+function request(resource: string, operation: string) {
+	const ops = properties.find(
+		(property) =>
+			property.name === 'operation' && property.displayOptions?.show?.resource?.[0] === resource,
+	);
+	const option = (ops?.options as INodePropertyOptions[]).find((o) => o.value === operation);
+	return option?.routing?.request;
+}
+
+describe('requests (verified on FluentBooking 2.6.0, 2026-12-05)', () => {
+	it.each([
+		['calendar', 'create', 'POST', '/calendars'],
+		['calendar', 'update', 'POST', '/calendars/{calendarId}'],
+		['eventType', 'getAll', 'GET', '/calendars/{calendarId}'],
+		['eventType', 'getAvailableTimes', 'GET', '/bookings/slots/{eventId}'],
+		['eventType', 'update', 'POST', '/calendars/{calendarId}/events/{eventId}/details'],
+		['booking', 'create', 'POST', '/bookings/create/{eventId}'],
+		['booking', 'changeStatus', 'PUT', '/schedules/{bookingId}'],
+		['booking', 'reschedule', 'POST', '/bookings/reschedule/{eventId}/{bookingId}'],
+		['availabilitySchedule', 'update', 'POST', '/availability/{scheduleId}'],
+		['availabilitySchedule', 'rename', 'POST', '/availability/{scheduleId}/update-title'],
+		['host', 'getAll', 'GET', '/admin/all-hosts'],
+		['report', 'getOverview', 'GET', '/reports'],
+	])('%s.%s → %s %s', (resource, operation, method, url) => {
+		expect(request(resource, operation)).toMatchObject({ method, url });
+	});
+});
+
+describe('body and query mapping uses FluentBooking field names', () => {
+	it.each([
+		['calendar', 'create', 'authorTimezone', 'body', 'calendar.author_timezone'],
+		['calendar', 'create', 'firstEventTitle', 'body', 'calendar.slot.title'],
+		['calendar', 'create', 'userId', 'body', 'calendar.user_id'],
+		['calendar', 'getAll', 'search', 'query', 'query[search]'],
+		['booking', 'create', 'attendeeName', 'body', 'name'],
+		['booking', 'create', 'attendeeEmail', 'body', 'email'],
+		['booking', 'changeStatus', 'bookingStatus', 'body', 'value'],
+		['booking', 'getAll', 'period', 'query', 'filters[period]'],
+		['availabilitySchedule', 'create', 'scheduleTitle', 'body', 'title'],
+		['availabilitySchedule', 'create', 'scheduleTimezone', 'body', 'timezone'],
+		['availabilitySchedule', 'update', 'hoursTimezone', 'body', 'schedule.settings.timezone'],
+		['availabilitySchedule', 'getAll', 'hostId', 'query', 'filters[author]'],
+		['report', 'getOverview', 'startTime', 'query', 'startTime'],
+	])('%s.%s %s → %s %s', (resource, operation, name, type, property) => {
+		expect(sendOf(resource, operation, name)).toMatchObject({ type, property });
+	});
+});
