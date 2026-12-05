@@ -34,6 +34,8 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `GET /admin/all-hosts` | `hosts` | `{id, name, label, avatar, calendar_id, deleted_user}` |
 | `GET /reports` | `overview` | one widget per figure; each has an inline SVG `icon` the node drops. `startTime`/`endTime` in site time, both or neither |
 
+Times: `start_time` and `end_time` are UTC `Y-m-d H:i:s`; `created_at` and `updated_at` come back as ISO 8601 with `+00:00` (seen live 2026-12-05). The trigger compares the latter as strings.
+
 Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH:MM'}]}}` in the schedule's or calendar's time zone; the plugin stores them in UTC.
 
 ## 3. Resource → operation map (0.1.0)
