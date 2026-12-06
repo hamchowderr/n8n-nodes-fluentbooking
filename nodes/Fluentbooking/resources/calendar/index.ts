@@ -45,6 +45,16 @@ const CALENDAR_ALL_FIELDS = [
 	'visibility',
 ];
 
+/** Event type kinds (`CalendarSlot::getEventTypes()`, 2.6.0). Free FluentBooking books only 'single'. */
+const EVENT_KIND_OPTIONS = [
+	{ name: 'Collective', value: 'collective' },
+	{ name: 'Group', value: 'group' },
+	{ name: 'Group Event', value: 'group_event' },
+	{ name: 'Round Robin', value: 'round_robin' },
+	{ name: 'Single', value: 'single' },
+	{ name: 'Single Event', value: 'single_event' },
+];
+
 const show = (operation: string[]) => ({ resource: ['calendar'], operation });
 
 export const calendarOperations: INodeProperties = {
@@ -54,6 +64,14 @@ export const calendarOperations: INodeProperties = {
 	noDataExpression: true,
 	displayOptions: { show: { resource: ['calendar'] } },
 	options: [
+		{
+			name: 'Check Slug',
+			value: 'checkSlug',
+			action: 'Check calendar slug',
+			description:
+				'Check whether a booking page address (slug) is free to use. Fails when the slug is taken.',
+			routing: operationRouting({ method: 'POST', path: '/calendars/check-slug' }),
+		},
 		{
 			name: 'Create',
 			value: 'create',
@@ -99,6 +117,30 @@ export const calendarOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get Event Type Template',
+			value: 'getEventSchema',
+			action: 'Get event type template',
+			description:
+				"Retrieve the default settings a new event type on this calendar starts with, for use in 'Event Type > Create'",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/event-schema',
+				rootProperty: 'slot',
+			}),
+		},
+		{
+			name: 'Get Location Fields',
+			value: 'getLocationFields',
+			action: 'Get location fields',
+			description:
+				'List the meeting location types a new event type can use, with the fields each one needs',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/location-fields',
+				rootProperty: 'location_fields',
+			}),
+		},
+		{
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many calendars',
@@ -107,6 +149,29 @@ export const calendarOperations: INodeProperties = {
 				method: 'GET',
 				path: '/calendars',
 				rootProperty: 'calendars.data',
+				simplifyFields: CALENDAR_SIMPLE_FIELDS,
+			}),
+		},
+		{
+			name: 'Get Sharing Settings',
+			value: 'getSharingSettings',
+			action: 'Get calendar sharing settings',
+			description:
+				"Retrieve a calendar's landing page settings and its share and public links",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/sharing-settings',
+			}),
+		},
+		{
+			name: 'Reorder Event Types',
+			value: 'reorderEventTypes',
+			action: 'Reorder calendar event types',
+			description: 'Set the order in which event types appear on the calendar\'s booking page',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/event-order',
+				rootProperty: 'calendar',
 				simplifyFields: CALENDAR_SIMPLE_FIELDS,
 			}),
 		},
@@ -123,6 +188,14 @@ export const calendarOperations: INodeProperties = {
 				simplifyFields: CALENDAR_SIMPLE_FIELDS,
 			}),
 		},
+		{
+			name: 'Update Sharing Settings',
+			value: 'updateSharingSettings',
+			action: 'Update calendar sharing settings',
+			description:
+				"Turn a calendar's landing page on or off and choose which event types it lists",
+			routing: operationRouting({ method: 'POST', path: '/calendars/{calendarId}/sharing-settings' }),
+		},
 	],
 	default: 'getAll',
 };
@@ -130,7 +203,175 @@ export const calendarOperations: INodeProperties = {
 const body = (property: string) => ({ send: { type: 'body' as const, property } });
 
 export const calendarFields: INodeProperties[] = [
-	{ ...calendarLocator, displayOptions: { show: show(['delete', 'get', 'update']) } },
+	{
+		...calendarLocator,
+		displayOptions: {
+			show: show([
+				'delete',
+				'get',
+				'getEventSchema',
+				'getSharingSettings',
+				'reorderEventTypes',
+				'update',
+				'updateSharingSettings',
+			]),
+		},
+	},
+
+	// Check Slug
+	{
+		displayName: 'Slug',
+		name: 'slug',
+		description: 'The booking page address to check, the part after the site URL',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. jane-doe',
+		displayOptions: { show: show(['checkSlug']) },
+		routing: body('slug'),
+	},
+
+	// Get Location Fields
+	{
+		displayName: 'Options',
+		name: 'locationOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['getLocationFields']) },
+		options: [
+			{
+				displayName: 'Event Type Kind',
+				name: 'eventType',
+				description: 'The kind of event type the locations are for. Free FluentBooking books only Single.',
+				type: 'options',
+				options: EVENT_KIND_OPTIONS,
+				default: 'single',
+				routing: { send: { type: 'query', property: 'event_type' } },
+			},
+			{
+				displayName: 'Host User ID',
+				name: 'userId',
+				description:
+					'The WordPress user ID of the host the event type will belong to. Leave empty for the user in the credential.',
+				type: 'number',
+				default: 0,
+				routing: { send: { type: 'query', property: 'user_id', value: '={{ $value || undefined }}' } },
+			},
+			{
+				displayName: 'Team Member User IDs',
+				name: 'teamMembers',
+				description:
+					'WordPress user IDs of the hosts of a round robin or collective event type, separated by commas',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 1, 13',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'team_members',
+						value: '={{ String($value).split(",").map(s => s.trim()).filter(s => s) }}',
+					},
+				},
+			},
+		],
+	},
+
+	// Get Sharing Settings / Update Sharing Settings
+	{
+		displayName: 'Enable Landing Page',
+		name: 'landingPageEnabled',
+		description: "Whether the calendar's landing page, which lists its event types, is public",
+		type: 'boolean',
+		default: true,
+		displayOptions: { show: show(['updateSharingSettings']) },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'landing_page_settings.enabled',
+				value: '={{ $value ? "yes" : "no" }}',
+			},
+		},
+	},
+	{
+		displayName: 'Show Event Types',
+		name: 'showType',
+		description: 'Which event types the landing page lists',
+		type: 'options',
+		options: [
+			{ name: 'All', value: 'all', description: 'Every active event type of the calendar' },
+			{
+				name: 'Selected Only',
+				value: 'selected_only',
+				description: "Only the event types in 'Event Type IDs'",
+			},
+		],
+		default: 'all',
+		displayOptions: { show: { ...show(['updateSharingSettings']), landingPageEnabled: [true] } },
+		routing: body('landing_page_settings.show_type'),
+	},
+	{
+		displayName: 'Event Type IDs',
+		name: 'enabledSlots',
+		description: 'IDs of the event types the landing page lists, separated by commas',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. 1, 3',
+		displayOptions: {
+			show: {
+				...show(['updateSharingSettings']),
+				landingPageEnabled: [true],
+				showType: ['selected_only'],
+			},
+		},
+		routing: {
+			send: {
+				type: 'body',
+				property: 'landing_page_settings.enabled_slots',
+				value: '={{ String($value).split(",").map(s => Number(s.trim())).filter(n => n) }}',
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'sharingOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['getSharingSettings', 'updateSharingSettings']) },
+		options: [
+			{
+				displayName: 'Event Type ID',
+				name: 'eventId',
+				description:
+					"Return the public link of this event type in 'public_url' instead of the calendar's",
+				type: 'number',
+				default: 0,
+				routing: { send: { type: 'query', property: 'event_id', value: '={{ $value || undefined }}' } },
+			},
+		],
+	},
+
+	// Reorder Event Types
+	{
+		displayName: 'Event Type IDs',
+		name: 'eventOrder',
+		description:
+			'IDs of the calendar\'s event types in the order the booking page shows them, separated by commas',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. 3, 1, 4',
+		displayOptions: { show: show(['reorderEventTypes']) },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'event_order',
+				value: '={{ String($value).split(",").map(s => Number(s.trim())).filter(n => n) }}',
+			},
+		},
+	},
 
 	// Create
 	{
@@ -306,5 +547,5 @@ export const calendarFields: INodeProperties[] = [
 		routing: { send: { type: 'query', property: 'query[search]', value: '={{ $value || undefined }}' } },
 	},
 
-	...outputFields(show(['get', 'getAll', 'update']), 'id', CALENDAR_ALL_FIELDS),
+	...outputFields(show(['get', 'getAll', 'reorderEventTypes', 'update']), 'id', CALENDAR_ALL_FIELDS),
 ];

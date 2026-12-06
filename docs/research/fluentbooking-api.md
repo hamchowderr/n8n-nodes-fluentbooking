@@ -15,6 +15,12 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 |---|---|---|
 | `GET /calendars` | `calendars` | Laravel paginator (`data`, `total`, `per_page`, `last_page`); each calendar carries its event types in `slots`. Search is `query[search]` |
 | `GET /calendars/{id}` | `calendar` | with `slots` |
+| `POST /calendars/check-slug` | `status`, `message` | `slug`; a taken slug answers 422 with a message |
+| `GET /calendars/location-fields` | `location_fields` | group → `{label, options: {type: {title, disabled, location_type}}}`; query `event_type`, `user_id`, `team_members[]` |
+| `GET /calendars/{id}/event-schema` | `slot` | the defaults a new event type starts with |
+| `GET /calendars/{id}/sharing-settings` | `settings`, `share_url`, `public_url` | `settings` = `{enabled: yes/no, show_type: all/selected_only, enabled_slots: [id]}`; query `event_id` |
+| `POST /calendars/{id}/sharing-settings` | `message`, `public_url` | body `landing_page_settings` (as above), optional `calendar_data` |
+| `POST /calendars/{id}/event-order` | `calendar` | body `event_order: [id]`, stored in `calendar.event_order` |
 | `POST /calendars` | `calendar`, `slot`, `redirect_url` | creates the calendar and its first event type |
 | `GET /calendars/{id}/events/{event_id}` | `calendar_event` | |
 | `POST /calendars/{id}/events` | `slot` | |
@@ -38,11 +44,11 @@ Times: `start_time` and `end_time` are UTC `Y-m-d H:i:s`; `created_at` and `upda
 
 Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH:MM'}]}}` in the schedule's or calendar's time zone; the plugin stores them in UTC.
 
-## 3. Resource → operation map (0.1.0)
+## 3. Resource → operation map (0.2.0: every free route)
 
 | Resource | Operations |
 |---|---|
-| Calendar | Create (with first event type), Delete, Get, Get Many, Update (description only: the route changes nothing else) |
+| Calendar | Check Slug, Create (with first event type), Delete, Get, Get Event Type Template, Get Location Fields, Get Many, Get Sharing Settings, Reorder Event Types, Update (description only: the route changes nothing else), Update Sharing Settings |
 | Event Type | Clone, Create, Delete, Get, Get Available Times, Get Many, Set Availability, Update |
 | Booking | Change Status, Create, Delete, Get, Get Activities, Get Many, Reschedule, Send Confirmation Email, Update |
 | Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update |
@@ -50,7 +56,7 @@ Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH
 | Report | Get Overview |
 | Trigger (polling) | New Booking (`latest_bookings`, `created_at`), Booking Cancelled (`cancelled`, `updated_at`); optional calendar |
 
-Left out on purpose: admin settings, integrations, email notification templates, booking fields, payment settings, CRM links (FluentCRM node covers contacts), export (CSV download), slug check, event order.
+0.2.0 covers every free route in `fluentbooking-routes.json` (Chowderr, 2026-12-06: a node covers essentially all free endpoints).
 
 ## 4. Pro
 
