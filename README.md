@@ -33,7 +33,7 @@
 
 Two nodes and one credential:
 
-- **FluentBooking** works with calendars, event types, bookings, availability schedules, hosts and the booking overview. It does what the WordPress user behind the credential can do in FluentBooking.
+- **FluentBooking** works with calendars, event types and their integrations, bookings, availability schedules, hosts, reports and settings: every route of FluentBooking's free REST API. It does what the WordPress user behind the credential can do in FluentBooking.
 - **FluentBooking Trigger** watches for new and cancelled bookings, and starts your workflow once for each one.
 
 Typical workflows:
@@ -132,12 +132,16 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 | Resource | Operations |
 |---|---|
-| Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update (time zone and weekly hours) |
-| Booking | Change Status (confirm, cancel, complete, no-show, reject), Create, Delete, Get, Get Activities, Get Many, Reschedule, Send Confirmation Email, Update (one field: name, email, phone, note or payment status) |
-| Calendar | Create (with its first event type), Delete, Get, Get Many, Update (description) |
-| Event Type | Clone, Create, Delete, Get, Get Available Times, Get Many, Set Availability, Update |
-| Host | Get Many |
-| Report | Get Overview (booking totals for a period) |
+| Availability Schedule | Clone, Create, Delete, Get, Get Many, Get Usages (event types using it), Rename, Set as Default, Update (time zone and weekly hours) |
+| Booking | Change Status (confirm, cancel, complete, no-show, reject), Create, Delete, Export, Get, Get Activities, Get Attendee From CRM Contact, Get CRM Contact, Get CRM Tags or Lists, Get Details, Get Group Attendees, Get Many, Get My Bookings, Get Reschedule Times, Reschedule, Search CRM Contacts, Send Confirmation Email, Update (one field: name, email, phone, note or payment status), Update CRM Lists, Update CRM Tags |
+| Calendar | Check Slug, Create (with its first event type), Delete, Get, Get Event Type Template, Get Location Fields, Get Many, Get Sharing Settings, Reorder Event Types, Update (description), Update Sharing Settings (landing page) |
+| Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Booking Page, Get by ID, Get Email Notifications, Get Many, Get Payment Settings, Set Availability, Set Limits (notice, buffers, interval, booking limits, locked time zone), Update, Update Booking Fields, Update Email Notifications |
+| Event Type Integration | Change Status, Copy, Create, Create CRM Tag or List, Delete, Get, Get Config Field Options, Get Many, Get Merge Fields, Get Template, Update (feeds into FluentCRM, FluentBoards and others) |
+| Host | Get Many, Get Others, Search Users |
+| Report | Get Activities, Get Graph (bookings per day), Get Overview (booking totals for a period) |
+| Setting | Get General, Get Integration Settings, Get MCP Settings, Get Menu, Get Modules, Get Pages, Install MCP Adapter, Install Plugin, Update Add-on Settings (Pro), Update General, Update Integration Settings, Update MCP Settings, Update Modules, Update Payment Settings, Update Theme, Update Usage Sharing |
+
+The node covers every REST route of the free plugin (87 routes in FluentBooking 2.6.0).
 
 Get, Get Many and Create return a simplified record (10 or fewer fields) by default. Set **Output** to **Raw** for the full record, or to **Selected Fields** to choose exactly which fields come back. The ID is always included.
 

@@ -27,7 +27,7 @@ export class Fluentbooking implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Manage calendars, event types, bookings and availability schedules, and find open times in FluentBooking',
+			'Manage calendars, event types, bookings, availability schedules, integrations and settings in FluentBooking',
 		defaults: {
 			name: 'FluentBooking',
 		},
