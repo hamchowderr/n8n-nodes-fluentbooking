@@ -104,7 +104,7 @@ export const reportFields: INodeProperties[] = [
 	{
 		displayName: 'To',
 		name: 'graphTo',
-		description: 'Last day, as YYYY-MM-DD. Empty means tomorrow.',
+		description: 'The day the count stops, as YYYY-MM-DD: it is not counted itself. Empty means tomorrow.',
 		type: 'string',
 		default: '',
 		placeholder: 'e.g. 2026-12-31',
