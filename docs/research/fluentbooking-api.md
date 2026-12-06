@@ -25,6 +25,14 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `GET /calendars/{id}/events/{event_id}` | `calendar_event` | |
 | `POST /calendars/{id}/events` | `slot` | |
 | `POST /calendars/{id}/events/{event_id}/details` | `event` | |
+| `PUT /calendars/{id}/events/{event_id}` | `message` | only `status` (active, draft) |
+| `GET /events/{event_id}` | `calendar_event` | no calendar ID needed; adds `author_profile` and `calendar` |
+| `GET /calendars/{id}/events/{event_id}/availability` | `schedule_options`, `available_schedules` | |
+| `POST /calendars/{id}/events/{event_id}/limits` | `event` | `settings.{schedule_conditions {value, unit: minutes/hours/days}, buffer_time_before, buffer_time_after, slot_interval, booking_frequency {enabled, limits [{unit: per_day/per_week/per_month, value}]}, booking_duration (same), lock_timezone {enabled, timezone}}`; all seven are replaced on every call |
+| `GET/POST /calendars/{id}/events/{event_id}/email-notifications` | `notifications` / `message` | map key → `{enabled, title, email: {subject, body, …}, is_host}`; a key left out of a save goes back to the default. `with[]=smart_codes` adds `smart_codes` |
+| `POST …/email-notifications/clone` | `notifications` | `from_event_id` |
+| `GET/POST /calendars/{id}/events/{event_id}/booking-fields` | `fields` / `message` | save body `booking_fields` (the whole list); `with[]=smart_codes` |
+| `GET /calendars/{id}/events/{event_id}/payment-settings` | `settings`, `config` | free route only when Pro is absent |
 | `POST /calendars/{id}/clone-event/{event_id}` | `slot` | `new_calendar_id` copies to another calendar |
 | `GET /bookings/slots/{event_id}` | `available_slots`, `timezone` | `available_slots` is date → list of `{start, end, remaining}` |
 | `POST /bookings/create/{event_id}` | `booking` | `event_time` (`Y-m-d H:i:s` in `timezone`), `timezone`, `name`, `email`, optional `guests[]`, `message`, `phone_number`, `location_type`, `location_description`, `ignore_availability`, `source_url` |
@@ -49,7 +57,7 @@ Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH
 | Resource | Operations |
 |---|---|
 | Calendar | Check Slug, Create (with first event type), Delete, Get, Get Event Type Template, Get Location Fields, Get Many, Get Sharing Settings, Reorder Event Types, Update (description only: the route changes nothing else), Update Sharing Settings |
-| Event Type | Clone, Create, Delete, Get, Get Available Times, Get Many, Set Availability, Update |
+| Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Email Notifications, Get Many, Get Payment Settings, Get by ID, Set Availability, Set Limits, Update, Update Booking Fields, Update Email Notifications |
 | Booking | Change Status, Create, Delete, Get, Get Activities, Get Many, Reschedule, Send Confirmation Email, Update |
 | Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update |
 | Host | Get Many |
