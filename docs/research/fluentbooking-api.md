@@ -48,6 +48,17 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `GET /schedules/{id}` | `schedule` | |
 | `PUT /schedules/{id}` | message | `{column, value}`; for status also `cancel_reason` / `reject_reason` |
 | `GET /schedules/{id}/activities` | `activities` | |
+| `GET /schedules/export` | `bookings`, `limited`, `total` | export rows, at most 2,000; same filters as `GET /schedules` |
+| `GET /schedules/{id}/meta-info` | `activities`, `sidebar_contents`, `payment_order`, `main_body_contents` | |
+| `GET /bookings` | `bookings`, `total` | the credential user's own bookings as an attendee: `person_user_id` AND `email` must both match. `per_page`, `period`, `calendar_ids[]` (send `all`: an empty list matches nothing) |
+| `GET /bookings/reschedule/{event_id}/{id}/slots` | `calendar_event`, `available_slots` | like `/bookings/slots`, but no `timezone` key |
+| `GET /bookings/event/{event_id}` | `calendar_event`, `available_slots` | the public booking page data; 422 for an inactive event type |
+| `GET /schedules/group-bookings/{group_id}/attendees` | `attendees` (paginator) | only for group event types (Pro to book); otherwise HTTP 200 with only a message |
+| `GET /schedules/{id}/crm-contact` | `exists`, `tag_ids`, `list_ids`, `selected_tags`, `selected_lists` | needs FluentCRM |
+| `GET /schedules/{id}/crm-options` | `options` | `type` tags/lists, `search` |
+| `POST /schedules/{id}/crm-contact/tags`, `…/lists` | `message`, `tag_ids`, `list_ids` | `tag_ids` / `list_ids` is the full set: IDs left out are removed |
+| `GET /schedules/crm-contact-search` | `contacts` | `search` |
+| `GET /schedules/crm-contact-prefill` | `prefill` | `contact_id` → `{name, email, phone, timezone, address}` |
 | `GET /availability` | `availabilities` | paginator; `filters[author]` = host user ID |
 | `GET/POST /availability/{id}` | `schedule` | POST body `{schedule: {settings: {timezone, weekly_schedules, date_overrides}}}` |
 | `POST /availability/{id}/update-title` | `title`, message | |
@@ -64,9 +75,9 @@ Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH
 | Resource | Operations |
 |---|---|
 | Calendar | Check Slug, Create (with first event type), Delete, Get, Get Event Type Template, Get Location Fields, Get Many, Get Sharing Settings, Reorder Event Types, Update (description only: the route changes nothing else), Update Sharing Settings |
-| Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Email Notifications, Get Many, Get Payment Settings, Get by ID, Set Availability, Set Limits, Update, Update Booking Fields, Update Email Notifications |
+| Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Booking Page, Get Email Notifications, Get Many, Get Payment Settings, Get by ID, Set Availability, Set Limits, Update, Update Booking Fields, Update Email Notifications |
 | Event Type Integration | Change Status, Copy, Create, Create CRM Tag or List, Delete, Get, Get Config Field Options, Get Many, Get Merge Fields, Get Template, Update |
-| Booking | Change Status, Create, Delete, Get, Get Activities, Get Many, Reschedule, Send Confirmation Email, Update |
+| Booking | Change Status, Create, Delete, Export, Get, Get Activities, Get Attendee From CRM Contact, Get CRM Contact, Get CRM Tags or Lists, Get Details, Get Group Attendees, Get Many, Get My Bookings, Get Reschedule Times, Reschedule, Search CRM Contacts, Send Confirmation Email, Update, Update CRM Lists, Update CRM Tags |
 | Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update |
 | Host | Get Many |
 | Report | Get Overview |

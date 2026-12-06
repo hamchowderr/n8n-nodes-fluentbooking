@@ -218,6 +218,14 @@ export const eventTypeOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get Booking Page',
+			value: 'getBookingPage',
+			action: 'Get event type booking page',
+			description:
+				'Retrieve what the public booking page of an active event type shows: its settings, host and open times',
+			routing: operationRouting({ method: 'GET', path: '/bookings/event/{eventId}' }),
+		},
+		{
 			name: 'Get Email Notifications',
 			value: 'getNotifications',
 			action: 'Get event type email notifications',
@@ -385,7 +393,7 @@ export const eventTypeFields: INodeProperties[] = [
 	},
 	{
 		...anyEventLocator,
-		displayOptions: { show: show(['getById']) },
+		displayOptions: { show: show(['getBookingPage', 'getById']) },
 	},
 	{
 		displayName: 'Copy From Event Type ID',
@@ -755,7 +763,7 @@ export const eventTypeFields: INodeProperties[] = [
 		type: 'string',
 		default: 'UTC',
 		placeholder: 'e.g. America/New_York',
-		displayOptions: { show: show(['getAvailableTimes']) },
+		displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
 		routing: { send: { type: 'query', property: 'timezone' } },
 	},
 	{
@@ -766,7 +774,7 @@ export const eventTypeFields: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		placeholder: 'e.g. 2026-12-14',
-		displayOptions: { show: show(['getAvailableTimes']) },
+		displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
 		routing: {
 			send: {
 				type: 'query',
