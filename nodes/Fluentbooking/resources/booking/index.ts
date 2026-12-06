@@ -1,11 +1,17 @@
-import type { INodeProperties } from 'n8n-workflow';
+import type {
+	IDataObject,
+	IExecuteSingleFunctions,
+	INodeExecutionData,
+	INodeProperties,
+	PostReceiveAction,
+} from 'n8n-workflow';
 import {
 	anyEventLocator,
 	BOOKING_PERIOD_OPTIONS,
 	BOOKING_STATUS_OPTIONS,
 	bookingLocator,
 } from '../../shared/descriptions';
-import { eventTimeToBody } from '../../shared/fluentbooking';
+import { eventTimeToBody, flattenSlots } from '../../shared/fluentbooking';
 import { addToBody, getManyFields, operationRouting, outputFields } from '../../shared/routing';
 
 /** Fields kept by 'Simplified' for a booking. Times are UTC. */
@@ -86,6 +92,21 @@ const query = (property: string) => ({
 	send: { type: 'query' as const, property, value: '={{ $value || undefined }}' },
 });
 
+/**
+ * postReceive: one item per time a booking can move to. The reschedule route
+ * doesn't echo the time zone, so it comes from the 'Time Zone' parameter.
+ */
+const toRescheduleTimeItems: PostReceiveAction = async function (
+	this: IExecuteSingleFunctions,
+	items: INodeExecutionData[],
+): Promise<INodeExecutionData[]> {
+	const response = items[0]?.json ?? {};
+	const timeZone = response.timezone ?? this.getNodeParameter('timesTimezone', 'UTC');
+	return flattenSlots(response.available_slots, timeZone).map((json) => ({
+		json: json as IDataObject,
+	}));
+};
+
 export const bookingOperations: INodeProperties = {
 	displayName: 'Operation',
 	name: 'operation',
@@ -127,6 +148,14 @@ export const bookingOperations: INodeProperties = {
 			routing: operationRouting({ method: 'DELETE', path: '/schedules/{bookingId}', deleted: true }),
 		},
 		{
+			name: 'Export',
+			value: 'export',
+			action: 'Export bookings',
+			description:
+				'Return bookings as export rows (up to 2,000), filtered like \'Get Many\'. One item per booking.',
+			routing: operationRouting({ method: 'GET', path: '/schedules/export', rootProperty: 'bookings' }),
+		},
+		{
 			name: 'Get',
 			value: 'get',
 			action: 'Get booking',
@@ -150,6 +179,59 @@ export const bookingOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get Attendee From CRM Contact',
+			value: 'getCrmPrefill',
+			action: 'Get booking attendee from CRM contact',
+			description:
+				"Retrieve a FluentCRM contact's name, email and phone, ready for 'Create'. Needs FluentCRM.",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/schedules/crm-contact-prefill',
+				rootProperty: 'prefill',
+			}),
+		},
+		{
+			name: 'Get CRM Contact',
+			value: 'getCrmContact',
+			action: 'Get booking CRM contact',
+			description:
+				"Retrieve the FluentCRM contact of a booking's attendee, with their tags and lists. Needs FluentCRM.",
+			routing: operationRouting({ method: 'GET', path: '/schedules/{bookingId}/crm-contact' }),
+		},
+		{
+			name: 'Get CRM Tags or Lists',
+			value: 'getCrmOptions',
+			action: 'Get CRM tags or lists for booking',
+			description:
+				"List the FluentCRM tags or lists that 'Update CRM Tags' and 'Update CRM Lists' can use. Needs FluentCRM.",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/schedules/{bookingId}/crm-options',
+				rootProperty: 'options',
+			}),
+		},
+		{
+			name: 'Get Details',
+			value: 'getDetails',
+			action: 'Get booking details',
+			description:
+				"Retrieve a booking's activity log, payment order and the attendee's CRM and cart profiles",
+			routing: operationRouting({ method: 'GET', path: '/schedules/{bookingId}/meta-info' }),
+		},
+		{
+			name: 'Get Group Attendees',
+			value: 'getGroupAttendees',
+			action: 'Get group booking attendees',
+			description:
+				'List the attendees of a group booking (group event types need FluentBooking Pro to book)',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/schedules/group-bookings/{groupId}/attendees',
+				rootProperty: 'attendees.data',
+				simplifyFields: BOOKING_SIMPLE_FIELDS,
+			}),
+		},
+		{
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many bookings',
@@ -162,6 +244,26 @@ export const bookingOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get My Bookings',
+			value: 'getMine',
+			action: 'Get my bookings',
+			description:
+				"List the bookings the credential's WordPress user made as an attendee, as the attendee portal shows them",
+			routing: operationRouting({ method: 'GET', path: '/bookings', rootProperty: 'bookings' }),
+		},
+		{
+			name: 'Get Reschedule Times',
+			value: 'getRescheduleTimes',
+			action: 'Get reschedule times for booking',
+			description:
+				'List the times a booking can move to, from a start date to the end of that month. One item per time.',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/bookings/reschedule/{eventId}/{bookingId}/slots',
+				postReceive: [toRescheduleTimeItems],
+			}),
+		},
+		{
 			name: 'Reschedule',
 			value: 'reschedule',
 			action: 'Reschedule booking',
@@ -171,6 +273,17 @@ export const bookingOperations: INodeProperties = {
 				method: 'POST',
 				path: '/bookings/reschedule/{eventId}/{bookingId}',
 				preSend: [eventTimeToBody],
+			}),
+		},
+		{
+			name: 'Search CRM Contacts',
+			value: 'searchCrmContacts',
+			action: 'Search CRM contacts for booking',
+			description: "Find FluentCRM contacts by name or email, for 'Get Attendee From CRM Contact'. Needs FluentCRM.",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/schedules/crm-contact-search',
+				rootProperty: 'contacts',
 			}),
 		},
 		{
@@ -191,6 +304,22 @@ export const bookingOperations: INodeProperties = {
 				"Change one field of a booking: the attendee's name, email or phone, the internal note or the payment status",
 			routing: operationRouting({ method: 'PUT', path: '/schedules/{bookingId}' }),
 		},
+		{
+			name: 'Update CRM Lists',
+			value: 'updateCrmLists',
+			action: 'Update booking CRM lists',
+			description:
+				"Set the FluentCRM lists of a booking's attendee: lists left out are removed. Needs FluentCRM.",
+			routing: operationRouting({ method: 'POST', path: '/schedules/{bookingId}/crm-contact/lists' }),
+		},
+		{
+			name: 'Update CRM Tags',
+			value: 'updateCrmTags',
+			action: 'Update booking CRM tags',
+			description:
+				"Set the FluentCRM tags of a booking's attendee: tags left out are removed. Needs FluentCRM.",
+			routing: operationRouting({ method: 'POST', path: '/schedules/{bookingId}/crm-contact/tags' }),
+		},
 	],
 	default: 'getAll',
 };
@@ -204,9 +333,15 @@ export const bookingFields: INodeProperties[] = [
 				'delete',
 				'get',
 				'getActivities',
+				'getCrmContact',
+				'getCrmOptions',
+				'getDetails',
+				'getRescheduleTimes',
 				'reschedule',
 				'sendConfirmation',
 				'update',
+				'updateCrmLists',
+				'updateCrmTags',
 			]),
 		},
 	},
@@ -214,7 +349,7 @@ export const bookingFields: INodeProperties[] = [
 		...anyEventLocator,
 		description:
 			"The event type, by its numeric ID. For Reschedule, it must be the booking's own event type (its 'Event ID').",
-		displayOptions: { show: show(['create', 'reschedule']) },
+		displayOptions: { show: show(['create', 'getRescheduleTimes', 'reschedule']) },
 	},
 
 	// Create
@@ -454,7 +589,7 @@ export const bookingFields: INodeProperties[] = [
 		type: 'options',
 		options: BOOKING_PERIOD_OPTIONS,
 		default: 'upcoming',
-		displayOptions: { show: show(['getAll']) },
+		displayOptions: { show: show(['export', 'getAll']) },
 		routing: { send: { type: 'query', property: 'filters[period]' } },
 	},
 	{
@@ -463,7 +598,7 @@ export const bookingFields: INodeProperties[] = [
 		type: 'collection',
 		placeholder: 'Add Filter',
 		default: {},
-		displayOptions: { show: show(['getAll']) },
+		displayOptions: { show: show(['export', 'getAll']) },
 		options: [
 			{
 				displayName: 'Calendar ID',
@@ -520,5 +655,159 @@ export const bookingFields: INodeProperties[] = [
 		],
 	},
 
-	...outputFields(show(['create', 'get', 'getAll']), 'id', BOOKING_ALL_FIELDS),
+	// Get Reschedule Times
+	{
+		displayName: 'Time Zone',
+		name: 'timesTimezone',
+		description: 'The IANA time zone the times are listed in',
+		type: 'string',
+		default: 'UTC',
+		placeholder: 'e.g. America/New_York',
+		displayOptions: { show: show(['getRescheduleTimes']) },
+		routing: { send: { type: 'query', property: 'timezone' } },
+	},
+	{
+		displayName: 'Start Date',
+		name: 'startDate',
+		description: 'List times from this date (YYYY-MM-DD) to the end of its month. Empty means today.',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 2026-12-14',
+		displayOptions: { show: show(['getRescheduleTimes']) },
+		routing: {
+			send: {
+				type: 'query',
+				property: 'start_date',
+				value:
+					'={{ $value ? (String($value).length === 10 ? $value + " 00:00:00" : $value) : undefined }}',
+			},
+		},
+	},
+
+	// Get Group Attendees
+	{
+		displayName: 'Group ID',
+		name: 'groupId',
+		description: "The group booking's ID, which each of its bookings holds in 'group_id'",
+		type: 'number',
+		default: 0,
+		required: true,
+		displayOptions: { show: show(['getGroupAttendees']) },
+	},
+	{
+		displayName: 'Search',
+		name: 'attendeeSearch',
+		description: 'Only attendees whose name or email contains this text',
+		type: 'string',
+		default: '',
+		displayOptions: { show: show(['getGroupAttendees']) },
+		routing: query('search'),
+	},
+	...getManyFields(show(['getGroupAttendees'])),
+
+	// Get My Bookings
+	{
+		displayName: 'Period',
+		name: 'myPeriod',
+		description: 'Which of your bookings to list',
+		type: 'options',
+		options: BOOKING_PERIOD_OPTIONS,
+		default: 'all',
+		displayOptions: { show: show(['getMine']) },
+		routing: { send: { type: 'query', property: 'period' } },
+	},
+	{
+		displayName: 'Limit',
+		name: 'limit',
+		description: 'Max number of results to return',
+		type: 'number',
+		typeOptions: { minValue: 1 },
+		default: 50,
+		displayOptions: { show: show(['getMine']) },
+		routing: { send: { type: 'query', property: 'per_page' } },
+	},
+	{
+		displayName: 'Calendar IDs',
+		name: 'myCalendarIds',
+		description: 'Only bookings on these calendars, separated by commas. Empty means every calendar.',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 1, 2',
+		displayOptions: { show: show(['getMine']) },
+		routing: {
+			send: {
+				type: 'query',
+				property: 'calendar_ids',
+				value:
+					'={{ String($value).trim() ? String($value).split(",").map(s => s.trim()).filter(s => s) : ["all"] }}',
+			},
+		},
+	},
+
+	// CRM
+	{
+		displayName: 'CRM Contact ID',
+		name: 'crmContactId',
+		description: 'The FluentCRM contact ID',
+		type: 'number',
+		default: 0,
+		required: true,
+		displayOptions: { show: show(['getCrmPrefill']) },
+		routing: { send: { type: 'query', property: 'contact_id' } },
+	},
+	{
+		displayName: 'Search',
+		name: 'crmSearch',
+		description: 'Text to find in the name or email; empty lists the first matches',
+		type: 'string',
+		default: '',
+		displayOptions: { show: show(['getCrmOptions', 'searchCrmContacts']) },
+		routing: query('search'),
+	},
+	{
+		displayName: 'Type',
+		name: 'crmOptionType',
+		type: 'options',
+		options: [
+			{ name: 'Lists', value: 'lists' },
+			{ name: 'Tags', value: 'tags' },
+		],
+		default: 'tags',
+		displayOptions: { show: show(['getCrmOptions']) },
+		routing: { send: { type: 'query', property: 'type' } },
+	},
+	{
+		displayName: 'Tag IDs',
+		name: 'crmTagIds',
+		description: 'Every FluentCRM tag ID the attendee should have, separated by commas. Empty removes all.',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 15, 18',
+		displayOptions: { show: show(['updateCrmTags']) },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'tag_ids',
+				value: '={{ String($value).split(",").map(s => Number(s.trim())).filter(n => n) }}',
+			},
+		},
+	},
+	{
+		displayName: 'List IDs',
+		name: 'crmListIds',
+		description: 'Every FluentCRM list ID the attendee should be on, separated by commas. Empty removes all.',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 6, 7',
+		displayOptions: { show: show(['updateCrmLists']) },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'list_ids',
+				value: '={{ String($value).split(",").map(s => Number(s.trim())).filter(n => n) }}',
+			},
+		},
+	},
+
+	...outputFields(show(['create', 'get', 'getAll', 'getGroupAttendees']), 'id', BOOKING_ALL_FIELDS),
 ];
