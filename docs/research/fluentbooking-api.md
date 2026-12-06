@@ -32,6 +32,13 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `GET/POST /calendars/{id}/events/{event_id}/email-notifications` | `notifications` / `message` | map key → `{enabled, title, email: {subject, body, …}, is_host}`; a key left out of a save goes back to the default. `with[]=smart_codes` adds `smart_codes` |
 | `POST …/email-notifications/clone` | `notifications` | `from_event_id` |
 | `GET/POST /calendars/{id}/events/{event_id}/booking-fields` | `fields` / `message` | save body `booking_fields` (the whole list); `with[]=smart_codes` |
+| `GET …/events/{event_id}/integrations` | `feeds`, `available_integrations`, `smart_codes` | feed = `{id, name, enabled, provider: '<name>_feeds', feed}` |
+| `GET …/integrations/{integration_id}` | `settings`, `settings_fields`, `merge_fields` | query `integration_name`; ID 0 returns a new feed's defaults |
+| `POST …/integrations/{integration_id}` | `message`, `integration_id`, `integration_name`, `created` | ID 0 creates. Body `integration_name`, `integration` (settings). An enabled feed needs `name`, `email` and `event_trigger` (after_booking_scheduled, booking_schedule_completed, booking_schedule_cancelled, after_booking_rescheduled, booking_schedule_rejected, booking_schedule_no_show), which the defaults leave out. Without `integration`, `status` turns the feed on or off |
+| `DELETE …/integrations/{integration_id}` | `message` | |
+| `POST …/integrations/clone` | `message` | `from_event_id`; adds copies, 422 when the source has none |
+| `GET …/{integration_id}/merge-fields`, `…/config-field-options` | `merge_fields`, `field_options` | filters for Pro integrations; FluentCRM and FluentBoards answer empty |
+| `POST …/{integration_id}/crm-taxonomy` | `item`, `message` | `type` tags/lists, `title`; needs FluentCRM |
 | `GET /calendars/{id}/events/{event_id}/payment-settings` | `settings`, `config` | free route only when Pro is absent |
 | `POST /calendars/{id}/clone-event/{event_id}` | `slot` | `new_calendar_id` copies to another calendar |
 | `GET /bookings/slots/{event_id}` | `available_slots`, `timezone` | `available_slots` is date → list of `{start, end, remaining}` |
@@ -58,6 +65,7 @@ Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH
 |---|---|
 | Calendar | Check Slug, Create (with first event type), Delete, Get, Get Event Type Template, Get Location Fields, Get Many, Get Sharing Settings, Reorder Event Types, Update (description only: the route changes nothing else), Update Sharing Settings |
 | Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Email Notifications, Get Many, Get Payment Settings, Get by ID, Set Availability, Set Limits, Update, Update Booking Fields, Update Email Notifications |
+| Event Type Integration | Change Status, Copy, Create, Create CRM Tag or List, Delete, Get, Get Config Field Options, Get Many, Get Merge Fields, Get Template, Update |
 | Booking | Change Status, Create, Delete, Get, Get Activities, Get Many, Reschedule, Send Confirmation Email, Update |
 | Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update |
 | Host | Get Many |

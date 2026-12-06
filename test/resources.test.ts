@@ -61,6 +61,17 @@ describe('requests (verified on FluentBooking 2.6.0, 2026-12-05)', () => {
 		['eventType', 'getBookingFields', 'GET', '/calendars/{calendarId}/events/{eventId}/booking-fields'],
 		['eventType', 'updateBookingFields', 'POST', '/calendars/{calendarId}/events/{eventId}/booking-fields'],
 		['eventType', 'getPaymentSettings', 'GET', '/calendars/{calendarId}/events/{eventId}/payment-settings'],
+		['eventTypeIntegration', 'getAll', 'GET', '/calendars/{calendarId}/events/{eventId}/integrations'],
+		['eventTypeIntegration', 'get', 'GET', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}'],
+		['eventTypeIntegration', 'getTemplate', 'GET', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}'],
+		['eventTypeIntegration', 'create', 'POST', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}'],
+		['eventTypeIntegration', 'update', 'POST', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}'],
+		['eventTypeIntegration', 'changeStatus', 'POST', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}'],
+		['eventTypeIntegration', 'delete', 'DELETE', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}'],
+		['eventTypeIntegration', 'copy', 'POST', '/calendars/{calendarId}/events/{eventId}/integrations/clone'],
+		['eventTypeIntegration', 'getMergeFields', 'GET', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}/merge-fields'],
+		['eventTypeIntegration', 'getConfigFieldOptions', 'GET', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}/config-field-options'],
+		['eventTypeIntegration', 'createCrmTaxonomy', 'POST', '/calendars/{calendarId}/events/{eventId}/integrations/{integrationId}/crm-taxonomy'],
 		['booking', 'create', 'POST', '/bookings/create/{eventId}'],
 		['booking', 'changeStatus', 'PUT', '/schedules/{bookingId}'],
 		['booking', 'reschedule', 'POST', '/bookings/reschedule/{eventId}/{bookingId}'],
@@ -91,6 +102,14 @@ describe('body and query mapping uses FluentBooking field names', () => {
 		['eventType', 'changeStatus', 'eventStatus', 'body', 'status'],
 		['eventType', 'copyNotifications', 'fromEventId', 'body', 'from_event_id'],
 		['eventType', 'getNotifications', 'smartCodes', 'query', 'with[]'],
+		['eventTypeIntegration', 'get', 'integrationName', 'query', 'integration_name'],
+		['eventTypeIntegration', 'create', 'integrationName', 'body', 'integration_name'],
+		['eventTypeIntegration', 'changeStatus', 'feedEnabled', 'body', 'status'],
+		['eventTypeIntegration', 'copy', 'fromEventId', 'body', 'from_event_id'],
+		['eventTypeIntegration', 'getMergeFields', 'listId', 'query', 'list_id'],
+		['eventTypeIntegration', 'getConfigFieldOptions', 'currentSettings', 'query', 'settings'],
+		['eventTypeIntegration', 'createCrmTaxonomy', 'taxonomyType', 'body', 'type'],
+		['eventTypeIntegration', 'createCrmTaxonomy', 'taxonomyTitle', 'body', 'title'],
 		['booking', 'create', 'attendeeName', 'body', 'name'],
 		['booking', 'create', 'attendeeEmail', 'body', 'email'],
 		['booking', 'changeStatus', 'bookingStatus', 'body', 'value'],
@@ -102,5 +121,14 @@ describe('body and query mapping uses FluentBooking field names', () => {
 		['report', 'getOverview', 'startTime', 'query', 'startTime'],
 	])('%s.%s %s → %s %s', (resource, operation, name, type, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type, property });
+	});
+});
+
+describe('event type integrations', () => {
+	it('saves and reads a new feed through feed ID 0', () => {
+		for (const operation of ['create', 'getTemplate']) {
+			const id = fieldsFor('eventTypeIntegration', operation).find((p) => p.name === 'integrationId');
+			expect(id).toMatchObject({ type: 'hidden', default: 0 });
+		}
 	});
 });
