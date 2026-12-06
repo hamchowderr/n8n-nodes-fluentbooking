@@ -13,6 +13,7 @@ import {
 } from './resources/eventTypeIntegration';
 import { hostFields, hostOperations } from './resources/host';
 import { reportFields, reportOperations } from './resources/report';
+import { settingFields, settingOperations } from './resources/setting';
 
 export class Fluentbooking implements INodeType {
 	description: INodeTypeDescription = {
@@ -57,6 +58,7 @@ export class Fluentbooking implements INodeType {
 					{ name: 'Event Type Integration', value: 'eventTypeIntegration' },
 					{ name: 'Host', value: 'host' },
 					{ name: 'Report', value: 'report' },
+					{ name: 'Setting', value: 'setting' },
 				],
 				default: 'booking',
 			},
@@ -74,6 +76,8 @@ export class Fluentbooking implements INodeType {
 			...hostFields,
 			reportOperations,
 			...reportFields,
+			settingOperations,
+			...settingFields,
 		],
 	};
 

@@ -69,6 +69,19 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `GET /availability/{id}/usages` | `usages` (paginator) | event types using the schedule |
 | `GET /reports/graph-reports` | `booked_stats`, `completed_stats`, `cancelled_stats` | date → count of bookings created then; `date_range[]` = [from, to] (default last 6 days to tomorrow); weekly over 62 days, monthly over 92 |
 | `GET /reports/activities` | `activities` | latest 100, notes excluded |
+| `GET /settings/general` | `payments`, `emailing`, `administration`, `time_format`, `theme`, `share_stats` + form lists (`emailingFields`, `all_countries`, `all_currencies`, dropped by the node) | |
+| `POST /settings/general` | `settings` | `emailing` and `administration` are replaced whole (a missing `email_footer` is a PHP error), plus `timeFormat` |
+| `POST /settings/payment` | `message` | `payments.{currency, is_active yes/no, number_format comma_separated/dot_separated, currency_position left/left_space/right/right_space}`, all replaced |
+| `POST /settings/theme` | `message` | `theme` system-default/light/dark |
+| `GET /settings/menu` | `menu_items` | |
+| `GET/POST /settings/global-modules` | `settings`, `modules`, `featureModules` / `message` | POST `settings: {module: yes/no}` replaces the stored map (fluent-cart, fluentcrm, fluentform, fluentsmtp, fluentboards, woo) |
+| `GET /settings/pages` | `pages` | published pages |
+| `POST /settings/addons-settings` | | Pro only: free answers 200 with only a message |
+| `POST /settings/install-plugin` | `message` | `plugin_id`: fluent-smtp, fluent-booking, fluentform, fluent-crm, fluent-boards, fluent-cart |
+| `POST /settings/optin` | `message`, `share_stats`, `optin_status` | `share_stats` yes/no, `optin_email` (sent on to WPManageNinja's newsletter), `optin_name`, `dismiss` |
+| `GET/POST /settings/mcp` | `settings {enabled, toolsets}` + status | toolsets core (locked), scheduling, payments |
+| `POST /settings/mcp/install-adapter` | `message` | 422 with `toolkit_download_url` when the site can't auto-install FluentHub |
+| `GET/POST /integrations` | `status`, `settings`, `field_settings` / `message` | `settings_key`; only Pro calendar/video integrations register keys, so free answers `status: false` |
 | `GET /reports` | `overview` | one widget per figure; each has an inline SVG `icon` the node drops. `startTime`/`endTime` in site time, both or neither |
 
 Times: `start_time` and `end_time` are UTC `Y-m-d H:i:s`; `created_at` and `updated_at` come back as ISO 8601 with `+00:00` (seen live 2026-12-05). The trigger compares the latter as strings.
@@ -86,6 +99,7 @@ Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH
 | Availability Schedule | Clone, Create, Delete, Get, Get Many, Get Usages, Rename, Set as Default, Update |
 | Host | Get Many, Get Others, Search Users |
 | Report | Get Activities, Get Graph, Get Overview |
+| Setting | Get General, Get Integration Settings, Get MCP Settings, Get Menu, Get Modules, Get Pages, Install MCP Adapter, Install Plugin, Update Add-on Settings, Update General, Update Integration Settings, Update MCP Settings, Update Modules, Update Payment Settings, Update Theme, Update Usage Sharing |
 | Trigger (polling) | New Booking (`latest_bookings`, `created_at`), Booking Cancelled (`cancelled`, `updated_at`); optional calendar |
 
 0.2.0 covers every free route in `fluentbooking-routes.json` (Chowderr, 2026-12-06: a node covers essentially all free endpoints).

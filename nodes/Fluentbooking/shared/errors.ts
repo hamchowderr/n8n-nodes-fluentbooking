@@ -123,9 +123,7 @@ export function fluentApiError(
 	if (statusCode === 422 || statusCode === 400) {
 		const details = validationMessages(body);
 		return build(
-			vendorMessage && details.length === 0
-				? vendorMessage
-				: `${PLUGIN_LABEL} didn't accept the data sent`,
+			vendorMessage || `${PLUGIN_LABEL} didn't accept the data sent`,
 			details.length > 0
 				? `Fix these fields and run the node again: ${details.join('; ')}`
 				: 'Check the values in the node parameters and run the node again.',
