@@ -64,6 +64,11 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `POST /availability/{id}/update-title` | `title`, message | |
 | `POST /availability/{id}/update-status` | message | makes it the host's default |
 | `GET /admin/all-hosts` | `hosts` | `{id, name, label, avatar, calendar_id, deleted_user}` |
+| `GET /admin/other-hosts` | `hosts` | `{id, label}`: calendar owners other than the caller |
+| `GET /admin/remaining-hosts` | `hosts` | `{id, label, avatar, disabled}`: WordPress users other than subscribers, at most 50; `search` |
+| `GET /availability/{id}/usages` | `usages` (paginator) | event types using the schedule |
+| `GET /reports/graph-reports` | `booked_stats`, `completed_stats`, `cancelled_stats` | date → count of bookings created then; `date_range[]` = [from, to] (default last 6 days to tomorrow); weekly over 62 days, monthly over 92 |
+| `GET /reports/activities` | `activities` | latest 100, notes excluded |
 | `GET /reports` | `overview` | one widget per figure; each has an inline SVG `icon` the node drops. `startTime`/`endTime` in site time, both or neither |
 
 Times: `start_time` and `end_time` are UTC `Y-m-d H:i:s`; `created_at` and `updated_at` come back as ISO 8601 with `+00:00` (seen live 2026-12-05). The trigger compares the latter as strings.
@@ -78,9 +83,9 @@ Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH
 | Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Booking Page, Get Email Notifications, Get Many, Get Payment Settings, Get by ID, Set Availability, Set Limits, Update, Update Booking Fields, Update Email Notifications |
 | Event Type Integration | Change Status, Copy, Create, Create CRM Tag or List, Delete, Get, Get Config Field Options, Get Many, Get Merge Fields, Get Template, Update |
 | Booking | Change Status, Create, Delete, Export, Get, Get Activities, Get Attendee From CRM Contact, Get CRM Contact, Get CRM Tags or Lists, Get Details, Get Group Attendees, Get Many, Get My Bookings, Get Reschedule Times, Reschedule, Search CRM Contacts, Send Confirmation Email, Update, Update CRM Lists, Update CRM Tags |
-| Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update |
-| Host | Get Many |
-| Report | Get Overview |
+| Availability Schedule | Clone, Create, Delete, Get, Get Many, Get Usages, Rename, Set as Default, Update |
+| Host | Get Many, Get Others, Search Users |
+| Report | Get Activities, Get Graph, Get Overview |
 | Trigger (polling) | New Booking (`latest_bookings`, `created_at`), Booking Cancelled (`cancelled`, `updated_at`); optional calendar |
 
 0.2.0 covers every free route in `fluentbooking-routes.json` (Chowderr, 2026-12-06: a node covers essentially all free endpoints).

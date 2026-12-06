@@ -91,6 +91,11 @@ describe('requests (verified on FluentBooking 2.6.0, 2026-12-05)', () => {
 		['availabilitySchedule', 'rename', 'POST', '/availability/{scheduleId}/update-title'],
 		['host', 'getAll', 'GET', '/admin/all-hosts'],
 		['report', 'getOverview', 'GET', '/reports'],
+		['host', 'getOthers', 'GET', '/admin/other-hosts'],
+		['host', 'searchUsers', 'GET', '/admin/remaining-hosts'],
+		['availabilitySchedule', 'getUsages', 'GET', '/availability/{scheduleId}/usages'],
+		['report', 'getActivities', 'GET', '/reports/activities'],
+		['report', 'getGraph', 'GET', '/reports/graph-reports'],
 	])('%s.%s → %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -143,6 +148,9 @@ describe('body and query mapping uses FluentBooking field names', () => {
 		['availabilitySchedule', 'update', 'hoursTimezone', 'body', 'schedule.settings.timezone'],
 		['availabilitySchedule', 'getAll', 'hostId', 'query', 'filters[author]'],
 		['report', 'getOverview', 'startTime', 'query', 'startTime'],
+		['host', 'searchUsers', 'search', 'query', 'search'],
+		['report', 'getGraph', 'graphFrom', 'query', 'date_range[0]'],
+		['report', 'getGraph', 'graphTo', 'query', 'date_range[1]'],
 	])('%s.%s %s → %s %s', (resource, operation, name, type, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type, property });
 	});

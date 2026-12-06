@@ -124,6 +124,17 @@ export const availabilityScheduleOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get Usages',
+			value: 'getUsages',
+			action: 'Get availability schedule usages',
+			description: 'List the event types that use an availability schedule',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/availability/{scheduleId}/usages',
+				rootProperty: 'usages.data',
+			}),
+		},
+		{
 			name: 'Rename',
 			value: 'rename',
 			action: 'Rename availability schedule',
@@ -164,7 +175,9 @@ export const availabilityScheduleOperations: INodeProperties = {
 export const availabilityScheduleFields: INodeProperties[] = [
 	{
 		...scheduleLocator,
-		displayOptions: { show: show(['clone', 'delete', 'get', 'rename', 'setDefault', 'update']) },
+		displayOptions: {
+			show: show(['clone', 'delete', 'get', 'getUsages', 'rename', 'setDefault', 'update']),
+		},
 	},
 
 	// Create, Rename
@@ -234,6 +247,7 @@ export const availabilityScheduleFields: INodeProperties[] = [
 
 	// Get Many
 	...getManyFields(show(['getAll'])),
+	...getManyFields(show(['getUsages'])),
 	{
 		displayName: 'Host User ID',
 		name: 'hostId',
