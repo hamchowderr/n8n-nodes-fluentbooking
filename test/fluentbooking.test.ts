@@ -2,8 +2,10 @@ import type { IDataObject, IHttpRequestOptions } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
 import {
 	clockTime,
+	eventLimitsToBody,
 	eventTimeToBody,
 	flattenSlots,
+	jsonToBody,
 	locationSetting,
 	locationToBody,
 	wallClockTime,
@@ -183,5 +185,69 @@ describe('asSchedule', () => {
 			(await asSchedule.call(ctx, [{ json: read }], { statusCode: 200, headers: {}, body: {} }))[0]
 				.json,
 		).toBe(read);
+	});
+});
+
+describe('eventLimitsToBody', () => {
+	it("sends every limit setting, with FluentBooking's defaults for empty ones", async () => {
+		const { ctx } = context({});
+		const out = await eventLimitsToBody.call(ctx, request());
+		expect((out.body as IDataObject).settings).toEqual({
+			schedule_conditions: { value: 4, unit: 'hours' },
+			buffer_time_before: '0',
+			buffer_time_after: '0',
+			slot_interval: '',
+			booking_frequency: { enabled: false, limits: [] },
+			booking_duration: { enabled: false, limits: [] },
+			lock_timezone: { enabled: false, timezone: '' },
+		});
+	});
+
+	it('turns a limit group on when it has rows, and locks the time zone', async () => {
+		const { ctx } = context({
+			minimumNotice: 2,
+			minimumNoticeUnit: 'days',
+			bufferBefore: 10,
+			slotInterval: 15,
+			frequencyLimits: { limit: [{ unit: 'per_week', value: 3 }] },
+			lockTimezone: ' Europe/London ',
+		});
+		const settings = ((await eventLimitsToBody.call(ctx, request())).body as IDataObject)
+			.settings as IDataObject;
+		expect(settings).toMatchObject({
+			schedule_conditions: { value: 2, unit: 'days' },
+			buffer_time_before: '10',
+			slot_interval: '15',
+			booking_frequency: { enabled: true, limits: [{ unit: 'per_week', value: 3 }] },
+			lock_timezone: { enabled: true, timezone: 'Europe/London' },
+		});
+	});
+});
+
+describe('jsonToBody', () => {
+	it('parses a JSON string, or takes an object as it is', async () => {
+		const fromString = context({ fields: '[{"name":"name"}]' });
+		const out = await jsonToBody('fields', 'Booking Fields', 'booking_fields').call(
+			fromString.ctx,
+			request({ keep: 1 }),
+		);
+		expect(out.body).toEqual({ keep: 1, booking_fields: [{ name: 'name' }] });
+		const fromObject = context({ fields: { a: { enabled: true } } });
+		const out2 = await jsonToBody('fields', 'Notifications', 'notifications').call(
+			fromObject.ctx,
+			request(),
+		);
+		expect(out2.body).toEqual({ notifications: { a: { enabled: true } } });
+	});
+
+	it('refuses text that is not a JSON object or list', async () => {
+		const bad = context({ fields: '{nope' });
+		await expect(jsonToBody('fields', 'Booking Fields', 'x').call(bad.ctx, request())).rejects.toThrow(
+			/'Booking Fields' isn't valid JSON/,
+		);
+		const scalar = context({ fields: '5' });
+		await expect(jsonToBody('fields', 'Booking Fields', 'x').call(scalar.ctx, request())).rejects.toThrow(
+			/needs a JSON object or list/,
+		);
 	});
 });
