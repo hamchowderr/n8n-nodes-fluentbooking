@@ -21,6 +21,32 @@ const withoutIcons: PostReceiveAction = async function (
 	});
 };
 
+/**
+ * postReceive: one item per day (week or month on long ranges) with the
+ * number of bookings made then, by status, from the three date → count maps.
+ */
+const toGraphItems: PostReceiveAction = async function (
+	this: IExecuteSingleFunctions,
+	items: INodeExecutionData[],
+): Promise<INodeExecutionData[]> {
+	const response = items[0]?.json ?? {};
+	const series: Record<string, string> = {
+		booked: 'booked_stats',
+		completed: 'completed_stats',
+		cancelled: 'cancelled_stats',
+	};
+	const rows = new Map<string, IDataObject>();
+	for (const [field, key] of Object.entries(series)) {
+		const counts = (response[key] ?? {}) as IDataObject;
+		for (const [date, count] of Object.entries(counts)) {
+			const row = rows.get(date) ?? { date, booked: 0, completed: 0, cancelled: 0 };
+			row[field] = count;
+			rows.set(date, row);
+		}
+	}
+	return [...rows.values()].map((json) => ({ json }));
+};
+
 export const reportOperations: INodeProperties = {
 	displayName: 'Operation',
 	name: 'operation',
@@ -28,6 +54,25 @@ export const reportOperations: INodeProperties = {
 	noDataExpression: true,
 	displayOptions: { show: { resource: ['report'] } },
 	options: [
+		{
+			name: 'Get Activities',
+			value: 'getActivities',
+			action: 'Get booking activity log',
+			description: 'List the latest 100 booking activities (status changes, emails, errors), newest first',
+			routing: operationRouting({ method: 'GET', path: '/reports/activities', rootProperty: 'activities' }),
+		},
+		{
+			name: 'Get Graph',
+			value: 'getGraph',
+			action: 'Get booking graph',
+			description:
+				'Count bookings made per day by status (booked, completed, cancelled), as the dashboard graph. One item per day.',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/reports/graph-reports',
+				postReceive: [toGraphItems],
+			}),
+		},
 		{
 			name: 'Get Overview',
 			value: 'getOverview',
@@ -46,6 +91,26 @@ export const reportOperations: INodeProperties = {
 };
 
 export const reportFields: INodeProperties[] = [
+	{
+		displayName: 'From',
+		name: 'graphFrom',
+		description: 'First day, as YYYY-MM-DD. Empty means 6 days ago. Over 62 days the counts are per week, over 92 per month.',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 2026-12-01',
+		displayOptions: { show: show(['getGraph']) },
+		routing: { send: { type: 'query', property: 'date_range[0]', value: '={{ $value || undefined }}' } },
+	},
+	{
+		displayName: 'To',
+		name: 'graphTo',
+		description: 'Last day, as YYYY-MM-DD. Empty means tomorrow.',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 2026-12-31',
+		displayOptions: { show: show(['getGraph']) },
+		routing: { send: { type: 'query', property: 'date_range[1]', value: '={{ $value || undefined }}' } },
+	},
 	{
 		displayName: 'Options',
 		name: 'reportOptions',
