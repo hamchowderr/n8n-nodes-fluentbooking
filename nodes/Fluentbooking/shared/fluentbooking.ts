@@ -200,3 +200,72 @@ export function flattenSlots(availableSlots: unknown, timeZone: unknown): IDataO
 	}
 	return rows;
 }
+
+/**
+ * preSend factory: parses a JSON parameter (an object, an array or a JSON
+ * string) and puts it into the body under `path`. Used for the structures
+ * FluentBooking saves as a whole, such as an event type's booking fields.
+ */
+export function jsonToBody(name: string, displayName: string, path: string): PreSendAction {
+	return async function (
+		this: IExecuteSingleFunctions,
+		requestOptions: IHttpRequestOptions,
+	): Promise<IHttpRequestOptions> {
+		const raw = this.getNodeParameter(name) as unknown;
+		let value = raw;
+		if (typeof raw === 'string') {
+			try {
+				value = JSON.parse(raw) as unknown;
+			} catch {
+				throw new NodeOperationError(this.getNode(), `'${displayName}' isn't valid JSON`, {
+					description: `Paste the value returned by the matching Get operation and edit it there.`,
+					itemIndex: itemIndexOf(this),
+				});
+			}
+		}
+		if (value === null || typeof value !== 'object') {
+			throw new NodeOperationError(this.getNode(), `'${displayName}' needs a JSON object or list`, {
+				description: `Paste the value returned by the matching Get operation and edit it there.`,
+				itemIndex: itemIndexOf(this),
+			});
+		}
+		return withBody(requestOptions, path, value);
+	};
+}
+
+interface LimitRow {
+	unit?: string;
+	value?: number;
+}
+
+function limitGroup(rows: LimitRow[] | undefined): IDataObject {
+	const limits = (rows ?? []).map((row) => ({ unit: row.unit ?? 'per_day', value: row.value ?? 0 }));
+	return { enabled: limits.length > 0, limits };
+}
+
+/**
+ * preSend: builds the `settings` body of `POST …/events/{id}/limits`. The route
+ * replaces all seven limit settings at once, so every one is sent, with
+ * FluentBooking's own defaults for those left empty.
+ */
+export const eventLimitsToBody: PreSendAction = async function (
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const get = <T>(name: string, fallback: T) => this.getNodeParameter(name, fallback) as T;
+	const slotInterval = get<number>('slotInterval', 0);
+	const lockTimezone = get<string>('lockTimezone', '').trim();
+	const settings: IDataObject = {
+		schedule_conditions: {
+			value: get<number>('minimumNotice', 4),
+			unit: get<string>('minimumNoticeUnit', 'hours'),
+		},
+		buffer_time_before: String(get<number>('bufferBefore', 0)),
+		buffer_time_after: String(get<number>('bufferAfter', 0)),
+		slot_interval: slotInterval ? String(slotInterval) : '',
+		booking_frequency: limitGroup(get<{ limit?: LimitRow[] }>('frequencyLimits', {}).limit),
+		booking_duration: limitGroup(get<{ limit?: LimitRow[] }>('durationLimits', {}).limit),
+		lock_timezone: { enabled: lockTimezone !== '', timezone: lockTimezone },
+	};
+	return withBody(requestOptions, 'settings', settings);
+};

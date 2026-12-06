@@ -6,13 +6,20 @@ import type {
 	PostReceiveAction,
 } from 'n8n-workflow';
 import {
+	anyEventLocator,
 	calendarLocator,
 	eventLocator,
 	LOCATION_OPTIONS,
 	scheduleLocator,
 	WEEKDAY_OPTIONS,
 } from '../../shared/descriptions';
-import { flattenSlots, locationToBody, weeklyHoursToBody } from '../../shared/fluentbooking';
+import {
+	eventLimitsToBody,
+	flattenSlots,
+	jsonToBody,
+	locationToBody,
+	weeklyHoursToBody,
+} from '../../shared/fluentbooking';
 import { addToBody, operationRouting, outputFields, parameterToBody } from '../../shared/routing';
 
 /** Fields kept by 'Simplified' for an event type. */
@@ -59,6 +66,13 @@ const EVENT_ALL_FIELDS = [
 	'user_id',
 ];
 
+/** Periods for booking limits (FluentBooking 2.6.0 UI). */
+const LIMIT_UNIT_OPTIONS = [
+	{ name: 'Day', value: 'per_day' },
+	{ name: 'Month', value: 'per_month' },
+	{ name: 'Week', value: 'per_week' },
+];
+
 const resource = 'eventType';
 const show = (operation: string[]) => ({ resource: [resource], operation });
 const body = (property: string) => ({ send: { type: 'body' as const, property } });
@@ -74,6 +88,23 @@ const toTimeItems: PostReceiveAction = async function (
 	}));
 };
 
+/**
+ * postReceive factory: unwraps `path`, unless the response also carries the
+ * smart codes asked for with 'Include Smart Codes': then the whole response
+ * is one item, so the codes aren't lost.
+ */
+const unwrapUnlessSmartCodes = (path: string): PostReceiveAction =>
+	async function (
+		this: IExecuteSingleFunctions,
+		items: INodeExecutionData[],
+	): Promise<INodeExecutionData[]> {
+		const response = items[0]?.json ?? {};
+		if (response.smart_codes !== undefined) return items;
+		const value = response[path];
+		if (Array.isArray(value)) return value.map((json) => ({ json: json as IDataObject }));
+		return [{ json: (value ?? {}) as IDataObject }];
+	};
+
 export const eventTypeOperations: INodeProperties = {
 	displayName: 'Operation',
 	name: 'operation',
@@ -81,6 +112,13 @@ export const eventTypeOperations: INodeProperties = {
 	noDataExpression: true,
 	displayOptions: { show: { resource: [resource] } },
 	options: [
+		{
+			name: 'Change Status',
+			value: 'changeStatus',
+			action: 'Change event type status',
+			description: 'Make an event type bookable (active) or not (draft)',
+			routing: operationRouting({ method: 'PUT', path: '/calendars/{calendarId}/events/{eventId}' }),
+		},
 		{
 			name: 'Clone',
 			value: 'clone',
@@ -92,6 +130,17 @@ export const eventTypeOperations: INodeProperties = {
 				path: '/calendars/{calendarId}/clone-event/{eventId}',
 				rootProperty: 'slot',
 				simplifyFields: EVENT_SIMPLE_FIELDS,
+			}),
+		},
+		{
+			name: 'Copy Email Notifications',
+			value: 'copyNotifications',
+			action: 'Copy event type email notifications',
+			description: "Replace an event type's email notifications with those of another event type",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/email-notifications/clone',
+				rootProperty: 'notifications',
 			}),
 		},
 		{
@@ -138,6 +187,14 @@ export const eventTypeOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get Availability Options',
+			value: 'getAvailabilityOptions',
+			action: 'Get event type availability options',
+			description:
+				"List the availability schedules an event type can use, for 'Set Availability'",
+			routing: operationRouting({ method: 'GET', path: '/calendars/{calendarId}/events/{eventId}/availability' }),
+		},
+		{
 			name: 'Get Available Times',
 			value: 'getAvailableTimes',
 			action: 'Get available times for event type',
@@ -150,6 +207,37 @@ export const eventTypeOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get Booking Fields',
+			value: 'getBookingFields',
+			action: 'Get event type booking fields',
+			description: 'List the questions the booking form of an event type asks',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/events/{eventId}/booking-fields',
+				postReceive: [unwrapUnlessSmartCodes('fields')],
+			}),
+		},
+		{
+			name: 'Get Booking Page',
+			value: 'getBookingPage',
+			action: 'Get event type booking page',
+			description:
+				'Retrieve what the public booking page of an active event type shows: its settings, host and open times',
+			routing: operationRouting({ method: 'GET', path: '/bookings/event/{eventId}' }),
+		},
+		{
+			name: 'Get Email Notifications',
+			value: 'getNotifications',
+			action: 'Get event type email notifications',
+			description:
+				'Retrieve the emails an event type sends (confirmation, reminder, cancellation and more)',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/events/{eventId}/email-notifications',
+				postReceive: [unwrapUnlessSmartCodes('notifications')],
+			}),
+		},
+		{
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many event types',
@@ -158,6 +246,30 @@ export const eventTypeOperations: INodeProperties = {
 				method: 'GET',
 				path: '/calendars/{calendarId}',
 				rootProperty: 'calendar.slots',
+				simplifyFields: EVENT_SIMPLE_FIELDS,
+			}),
+		},
+		{
+			name: 'Get Payment Settings',
+			value: 'getPaymentSettings',
+			action: 'Get event type payment settings',
+			description:
+				"Retrieve an event type's payment settings and which payment methods the site has set up",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/events/{eventId}/payment-settings',
+			}),
+		},
+		{
+			name: 'Get by ID',
+			value: 'getById',
+			action: 'Get event type by ID',
+			description:
+				'Retrieve an event type by its ID alone, with its calendar and host profile',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/events/{eventId}',
+				rootProperty: 'calendar_event',
 				simplifyFields: EVENT_SIMPLE_FIELDS,
 			}),
 		},
@@ -176,6 +288,20 @@ export const eventTypeOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Set Limits',
+			value: 'setLimits',
+			action: 'Set event type limits',
+			description:
+				"Set an event type's minimum notice, buffers, time slot interval, booking limits and locked time zone",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/limits',
+				rootProperty: 'event',
+				simplifyFields: EVENT_SIMPLE_FIELDS,
+				preSend: [eventLimitsToBody],
+			}),
+		},
+		{
 			name: 'Update',
 			value: 'update',
 			action: 'Update event type',
@@ -189,6 +315,30 @@ export const eventTypeOperations: INodeProperties = {
 				preSend: [locationToBody('location_settings')],
 			}),
 		},
+		{
+			name: 'Update Booking Fields',
+			value: 'updateBookingFields',
+			action: 'Update event type booking fields',
+			description:
+				"Replace the questions the booking form of an event type asks. Start from 'Get Booking Fields'.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/booking-fields',
+				preSend: [jsonToBody('bookingFields', 'Booking Fields', 'booking_fields')],
+			}),
+		},
+		{
+			name: 'Update Email Notifications',
+			value: 'updateNotifications',
+			action: 'Update event type email notifications',
+			description:
+				"Replace the emails an event type sends. Start from 'Get Email Notifications'.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/email-notifications',
+				preSend: [jsonToBody('notifications', 'Notifications', 'notifications')],
+			}),
+		},
 	],
 	default: 'getAll',
 };
@@ -199,14 +349,227 @@ export const eventTypeFields: INodeProperties[] = [
 	{
 		...calendarLocator,
 		displayOptions: {
-			show: show(['clone', 'create', 'delete', 'get', 'getAll', 'setAvailability', 'update']),
+			show: show([
+				'changeStatus',
+				'clone',
+				'copyNotifications',
+				'create',
+				'delete',
+				'get',
+				'getAll',
+				'getAvailabilityOptions',
+				'getBookingFields',
+				'getNotifications',
+				'getPaymentSettings',
+				'setAvailability',
+				'setLimits',
+				'update',
+				'updateBookingFields',
+				'updateNotifications',
+			]),
 		},
 	},
 	{
 		...eventLocator,
 		displayOptions: {
-			show: show(['clone', 'delete', 'get', 'getAvailableTimes', 'setAvailability', 'update']),
+			show: show([
+				'changeStatus',
+				'clone',
+				'copyNotifications',
+				'delete',
+				'get',
+				'getAvailabilityOptions',
+				'getAvailableTimes',
+				'getBookingFields',
+				'getNotifications',
+				'getPaymentSettings',
+				'setAvailability',
+				'setLimits',
+				'update',
+				'updateBookingFields',
+				'updateNotifications',
+			]),
 		},
+	},
+	{
+		...anyEventLocator,
+		displayOptions: { show: show(['getBookingPage', 'getById']) },
+	},
+	{
+		displayName: 'Copy From Event Type ID',
+		name: 'fromEventId',
+		description: 'The ID of the event type whose email notifications are copied',
+		type: 'number',
+		default: 0,
+		required: true,
+		displayOptions: { show: show(['copyNotifications']) },
+		routing: body('from_event_id'),
+	},
+	{
+		displayName: 'Options',
+		name: 'smartCodeOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['getBookingFields', 'getNotifications']) },
+		options: [
+			{
+				displayName: 'Include Smart Codes',
+				name: 'smartCodes',
+				description:
+					'Whether to also return the smart codes (placeholders such as {{guest.full_name}}) emails and fields can use. The result then has one item with the list and the codes.',
+				type: 'boolean',
+				default: false,
+				routing: {
+					send: { type: 'query', property: 'with[]', value: '={{ $value ? "smart_codes" : undefined }}' },
+				},
+			},
+		],
+	},
+	{
+		displayName: 'Booking Fields',
+		name: 'bookingFields',
+		description:
+			"The full list of booking form fields, as 'Get Booking Fields' returns it. Fields left out are removed.",
+		type: 'json',
+		default: '[]',
+		required: true,
+		displayOptions: { show: show(['updateBookingFields']) },
+	},
+	{
+		displayName: 'Notifications',
+		name: 'notifications',
+		description:
+			"Every email notification, keyed by name, as 'Get Email Notifications' returns it. A notification left out goes back to FluentBooking's default.",
+		type: 'json',
+		default: '{}',
+		required: true,
+		displayOptions: { show: show(['updateNotifications']) },
+	},
+
+	// Set Limits
+	{
+		displayName: 'Minimum Notice',
+		name: 'minimumNotice',
+		description: 'How far ahead people must book. FluentBooking\'s default is 4 hours.',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 4,
+		displayOptions: { show: show(['setLimits']) },
+	},
+	{
+		displayName: 'Minimum Notice Unit',
+		name: 'minimumNoticeUnit',
+		type: 'options',
+		options: [
+			{ name: 'Days', value: 'days' },
+			{ name: 'Hours', value: 'hours' },
+			{ name: 'Minutes', value: 'minutes' },
+		],
+		default: 'hours',
+		displayOptions: { show: show(['setLimits']) },
+	},
+	{
+		displayName: 'Buffer Before (Minutes)',
+		name: 'bufferBefore',
+		description: 'Free time kept before each meeting',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 0,
+		displayOptions: { show: show(['setLimits']) },
+	},
+	{
+		displayName: 'Buffer After (Minutes)',
+		name: 'bufferAfter',
+		description: 'Free time kept after each meeting',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 0,
+		displayOptions: { show: show(['setLimits']) },
+	},
+	{
+		displayName: 'Time Slot Interval (Minutes)',
+		name: 'slotInterval',
+		description: 'Minutes between the start times offered. 0 uses the event length.',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 0,
+		displayOptions: { show: show(['setLimits']) },
+	},
+	{
+		displayName: 'Booking Frequency Limits',
+		name: 'frequencyLimits',
+		description: 'The most bookings the event type takes per day, week or month. None turns the limit off.',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		placeholder: 'Add Limit',
+		default: {},
+		displayOptions: { show: show(['setLimits']) },
+		options: [
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				values: [
+					{
+						displayName: 'Per',
+						name: 'unit',
+						type: 'options',
+						options: LIMIT_UNIT_OPTIONS,
+						default: 'per_day',
+					},
+					{
+						displayName: 'Bookings',
+						name: 'value',
+						type: 'number',
+						typeOptions: { minValue: 1 },
+						default: 5,
+					},
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Booking Duration Limits',
+		name: 'durationLimits',
+		description:
+			'The most minutes of meetings the event type takes per day, week or month. None turns the limit off.',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		placeholder: 'Add Limit',
+		default: {},
+		displayOptions: { show: show(['setLimits']) },
+		options: [
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				values: [
+					{
+						displayName: 'Per',
+						name: 'unit',
+						type: 'options',
+						options: LIMIT_UNIT_OPTIONS,
+						default: 'per_day',
+					},
+					{
+						displayName: 'Minutes',
+						name: 'value',
+						type: 'number',
+						typeOptions: { minValue: 1 },
+						default: 120,
+					},
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Lock Time Zone',
+		name: 'lockTimezone',
+		description:
+			'Show the booking page in this IANA time zone only, whatever the visitor\'s. Leave empty to let visitors choose.',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. America/New_York',
+		displayOptions: { show: show(['setLimits']) },
 	},
 
 	// Create and Update
@@ -242,7 +605,7 @@ export const eventTypeFields: INodeProperties[] = [
 			{ name: 'Draft', value: 'draft', description: 'Saved, but not bookable' },
 		],
 		default: 'active',
-		displayOptions: { show: show(withLocation) },
+		displayOptions: { show: show([...withLocation, 'changeStatus']) },
 		routing: body('status'),
 	},
 	{
@@ -400,7 +763,7 @@ export const eventTypeFields: INodeProperties[] = [
 		type: 'string',
 		default: 'UTC',
 		placeholder: 'e.g. America/New_York',
-		displayOptions: { show: show(['getAvailableTimes']) },
+		displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
 		routing: { send: { type: 'query', property: 'timezone' } },
 	},
 	{
@@ -411,7 +774,7 @@ export const eventTypeFields: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		placeholder: 'e.g. 2026-12-14',
-		displayOptions: { show: show(['getAvailableTimes']) },
+		displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
 		routing: {
 			send: {
 				type: 'query',
@@ -423,7 +786,7 @@ export const eventTypeFields: INodeProperties[] = [
 	},
 
 	...outputFields(
-		show(['clone', 'create', 'get', 'getAll', 'setAvailability', 'update']),
+		show(['clone', 'create', 'get', 'getAll', 'getById', 'setAvailability', 'setLimits', 'update']),
 		'id',
 		EVENT_ALL_FIELDS,
 	),

@@ -58,6 +58,15 @@ describe('failureInSuccess', () => {
 });
 
 describe('FluentBooking permission refusals', () => {
+	it("keeps FluentBooking's own message next to the field details", () => {
+		const error = fluentApiError(node, 422, {
+			message: 'Please install FluentHub from GitHub',
+			toolkit_download_url: 'https://example.com/toolkit',
+		});
+		expect(error.message).toBe('Please install FluentHub from GitHub');
+		expect(error.description).toContain('https://example.com/toolkit');
+	});
+
 	it('maps a 422 with permission_failed to the permission message', () => {
 		const error = fluentApiError(node, 422, {
 			message: 'You do not have permission to view members',

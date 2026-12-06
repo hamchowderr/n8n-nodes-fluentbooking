@@ -7,8 +7,13 @@ import {
 import { bookingFields, bookingOperations } from './resources/booking';
 import { calendarFields, calendarOperations } from './resources/calendar';
 import { eventTypeFields, eventTypeOperations } from './resources/eventType';
+import {
+	eventTypeIntegrationFields,
+	eventTypeIntegrationOperations,
+} from './resources/eventTypeIntegration';
 import { hostFields, hostOperations } from './resources/host';
 import { reportFields, reportOperations } from './resources/report';
+import { settingFields, settingOperations } from './resources/setting';
 
 export class Fluentbooking implements INodeType {
 	description: INodeTypeDescription = {
@@ -22,7 +27,7 @@ export class Fluentbooking implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Manage calendars, event types, bookings and availability schedules, and find open times in FluentBooking',
+			'Manage calendars, event types, bookings, availability schedules, integrations and settings in FluentBooking',
 		defaults: {
 			name: 'FluentBooking',
 		},
@@ -50,8 +55,10 @@ export class Fluentbooking implements INodeType {
 					{ name: 'Booking', value: 'booking' },
 					{ name: 'Calendar', value: 'calendar' },
 					{ name: 'Event Type', value: 'eventType' },
+					{ name: 'Event Type Integration', value: 'eventTypeIntegration' },
 					{ name: 'Host', value: 'host' },
 					{ name: 'Report', value: 'report' },
+					{ name: 'Setting', value: 'setting' },
 				],
 				default: 'booking',
 			},
@@ -63,10 +70,14 @@ export class Fluentbooking implements INodeType {
 			...calendarFields,
 			eventTypeOperations,
 			...eventTypeFields,
+			eventTypeIntegrationOperations,
+			...eventTypeIntegrationFields,
 			hostOperations,
 			...hostFields,
 			reportOperations,
 			...reportFields,
+			settingOperations,
+			...settingFields,
 		],
 	};
 

@@ -25,6 +25,21 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `GET /calendars/{id}/events/{event_id}` | `calendar_event` | |
 | `POST /calendars/{id}/events` | `slot` | |
 | `POST /calendars/{id}/events/{event_id}/details` | `event` | |
+| `PUT /calendars/{id}/events/{event_id}` | `message` | only `status` (active, draft) |
+| `GET /events/{event_id}` | `calendar_event` | no calendar ID needed; adds `author_profile` and `calendar` |
+| `GET /calendars/{id}/events/{event_id}/availability` | `schedule_options`, `available_schedules` | |
+| `POST /calendars/{id}/events/{event_id}/limits` | `event` | `settings.{schedule_conditions {value, unit: minutes/hours/days}, buffer_time_before, buffer_time_after, slot_interval, booking_frequency {enabled, limits [{unit: per_day/per_week/per_month, value}]}, booking_duration (same), lock_timezone {enabled, timezone}}`; all seven are replaced on every call |
+| `GET/POST /calendars/{id}/events/{event_id}/email-notifications` | `notifications` / `message` | map key → `{enabled, title, email: {subject, body, …}, is_host}`; a key left out of a save goes back to the default. `with[]=smart_codes` adds `smart_codes` |
+| `POST …/email-notifications/clone` | `notifications` | `from_event_id` |
+| `GET/POST /calendars/{id}/events/{event_id}/booking-fields` | `fields` / `message` | save body `booking_fields` (the whole list); `with[]=smart_codes` |
+| `GET …/events/{event_id}/integrations` | `feeds`, `available_integrations`, `smart_codes` | feed = `{id, name, enabled, provider: '<name>_feeds', feed}` |
+| `GET …/integrations/{integration_id}` | `settings`, `settings_fields`, `merge_fields` | query `integration_name`; ID 0 returns a new feed's defaults |
+| `POST …/integrations/{integration_id}` | `message`, `integration_id`, `integration_name`, `created` | ID 0 creates. Body `integration_name`, `integration` (settings). An enabled feed needs `name`, `email` and `event_trigger` (after_booking_scheduled, booking_schedule_completed, booking_schedule_cancelled, after_booking_rescheduled, booking_schedule_rejected, booking_schedule_no_show), which the defaults leave out. Without `integration`, `status` turns the feed on or off |
+| `DELETE …/integrations/{integration_id}` | `message` | |
+| `POST …/integrations/clone` | `message` | `from_event_id`; adds copies, 422 when the source has none |
+| `GET …/{integration_id}/merge-fields`, `…/config-field-options` | `merge_fields`, `field_options` | filters for Pro integrations; FluentCRM and FluentBoards answer empty |
+| `POST …/{integration_id}/crm-taxonomy` | `item`, `message` | `type` tags/lists, `title`; needs FluentCRM |
+| `GET /calendars/{id}/events/{event_id}/payment-settings` | `settings`, `config` | free route only when Pro is absent |
 | `POST /calendars/{id}/clone-event/{event_id}` | `slot` | `new_calendar_id` copies to another calendar |
 | `GET /bookings/slots/{event_id}` | `available_slots`, `timezone` | `available_slots` is date → list of `{start, end, remaining}` |
 | `POST /bookings/create/{event_id}` | `booking` | `event_time` (`Y-m-d H:i:s` in `timezone`), `timezone`, `name`, `email`, optional `guests[]`, `message`, `phone_number`, `location_type`, `location_description`, `ignore_availability`, `source_url` |
@@ -33,11 +48,40 @@ Sources, in order of trust: the plugin source (free 2.6.0, `app/Http/Routes/api.
 | `GET /schedules/{id}` | `schedule` | |
 | `PUT /schedules/{id}` | message | `{column, value}`; for status also `cancel_reason` / `reject_reason` |
 | `GET /schedules/{id}/activities` | `activities` | |
+| `GET /schedules/export` | `bookings`, `limited`, `total` | export rows, at most 2,000; same filters as `GET /schedules` |
+| `GET /schedules/{id}/meta-info` | `activities`, `sidebar_contents`, `payment_order`, `main_body_contents` | |
+| `GET /bookings` | `bookings`, `total` | the credential user's own bookings as an attendee: `person_user_id` AND `email` must both match. `per_page`, `period`, `calendar_ids[]` (send `all`: an empty list matches nothing) |
+| `GET /bookings/reschedule/{event_id}/{id}/slots` | `calendar_event`, `available_slots` | like `/bookings/slots`, but no `timezone` key |
+| `GET /bookings/event/{event_id}` | `calendar_event`, `available_slots` | the public booking page data; 422 for an inactive event type |
+| `GET /schedules/group-bookings/{group_id}/attendees` | `attendees` (paginator) | only for group event types (Pro to book); otherwise HTTP 200 with only a message |
+| `GET /schedules/{id}/crm-contact` | `exists`, `tag_ids`, `list_ids`, `selected_tags`, `selected_lists` | needs FluentCRM |
+| `GET /schedules/{id}/crm-options` | `options` | `type` tags/lists, `search` |
+| `POST /schedules/{id}/crm-contact/tags`, `…/lists` | `message`, `tag_ids`, `list_ids` | `tag_ids` / `list_ids` is the full set: IDs left out are removed |
+| `GET /schedules/crm-contact-search` | `contacts` | `search` |
+| `GET /schedules/crm-contact-prefill` | `prefill` | `contact_id` → `{name, email, phone, timezone, address}` |
 | `GET /availability` | `availabilities` | paginator; `filters[author]` = host user ID |
 | `GET/POST /availability/{id}` | `schedule` | POST body `{schedule: {settings: {timezone, weekly_schedules, date_overrides}}}` |
 | `POST /availability/{id}/update-title` | `title`, message | |
 | `POST /availability/{id}/update-status` | message | makes it the host's default |
 | `GET /admin/all-hosts` | `hosts` | `{id, name, label, avatar, calendar_id, deleted_user}` |
+| `GET /admin/other-hosts` | `hosts` | `{id, label}`: calendar owners other than the caller |
+| `GET /admin/remaining-hosts` | `hosts` | `{id, label, avatar, disabled}`: WordPress users other than subscribers, at most 50; `search` |
+| `GET /availability/{id}/usages` | `usages` (paginator) | event types using the schedule |
+| `GET /reports/graph-reports` | `booked_stats`, `completed_stats`, `cancelled_stats` | date → count of bookings created then; `date_range[]` = [from, to] (default last 6 days to tomorrow); weekly over 62 days, monthly over 92 |
+| `GET /reports/activities` | `activities` | latest 100, notes excluded |
+| `GET /settings/general` | `payments`, `emailing`, `administration`, `time_format`, `theme`, `share_stats` + form lists (`emailingFields`, `all_countries`, `all_currencies`, dropped by the node) | |
+| `POST /settings/general` | `settings` | `emailing` and `administration` are replaced whole (a missing `email_footer` is a PHP error), plus `timeFormat` |
+| `POST /settings/payment` | `message` | `payments.{currency, is_active yes/no, number_format comma_separated/dot_separated, currency_position left/left_space/right/right_space}`, all replaced |
+| `POST /settings/theme` | `message` | `theme` system-default/light/dark |
+| `GET /settings/menu` | `menu_items` | |
+| `GET/POST /settings/global-modules` | `settings`, `modules`, `featureModules` / `message` | POST `settings: {module: yes/no}` replaces the stored map (fluent-cart, fluentcrm, fluentform, fluentsmtp, fluentboards, woo) |
+| `GET /settings/pages` | `pages` | published pages |
+| `POST /settings/addons-settings` | | Pro only: free answers 200 with only a message |
+| `POST /settings/install-plugin` | `message` | `plugin_id`: fluent-smtp, fluent-booking, fluentform, fluent-crm, fluent-boards, fluent-cart |
+| `POST /settings/optin` | `message`, `share_stats`, `optin_status` | `share_stats` yes/no, `optin_email` (sent on to WPManageNinja's newsletter), `optin_name`, `dismiss` |
+| `GET/POST /settings/mcp` | `settings {enabled, toolsets}` + status | toolsets core (locked), scheduling, payments |
+| `POST /settings/mcp/install-adapter` | `message` | 422 with `toolkit_download_url` when the site can't auto-install FluentHub |
+| `GET/POST /integrations` | `status`, `settings`, `field_settings` / `message` | `settings_key`; only Pro calendar/video integrations register keys, so free answers `status: false` |
 | `GET /reports` | `overview` | one widget per figure; each has an inline SVG `icon` the node drops. `startTime`/`endTime` in site time, both or neither |
 
 Times: `start_time` and `end_time` are UTC `Y-m-d H:i:s`; `created_at` and `updated_at` come back as ISO 8601 with `+00:00` (seen live 2026-12-05). The trigger compares the latter as strings.
@@ -49,11 +93,13 @@ Weekly hours everywhere: `{sun..sat: {enabled, slots: [{start: 'HH:MM', end: 'HH
 | Resource | Operations |
 |---|---|
 | Calendar | Check Slug, Create (with first event type), Delete, Get, Get Event Type Template, Get Location Fields, Get Many, Get Sharing Settings, Reorder Event Types, Update (description only: the route changes nothing else), Update Sharing Settings |
-| Event Type | Clone, Create, Delete, Get, Get Available Times, Get Many, Set Availability, Update |
-| Booking | Change Status, Create, Delete, Get, Get Activities, Get Many, Reschedule, Send Confirmation Email, Update |
-| Availability Schedule | Clone, Create, Delete, Get, Get Many, Rename, Set as Default, Update |
-| Host | Get Many |
-| Report | Get Overview |
+| Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Booking Page, Get Email Notifications, Get Many, Get Payment Settings, Get by ID, Set Availability, Set Limits, Update, Update Booking Fields, Update Email Notifications |
+| Event Type Integration | Change Status, Copy, Create, Create CRM Tag or List, Delete, Get, Get Config Field Options, Get Many, Get Merge Fields, Get Template, Update |
+| Booking | Change Status, Create, Delete, Export, Get, Get Activities, Get Attendee From CRM Contact, Get CRM Contact, Get CRM Tags or Lists, Get Details, Get Group Attendees, Get Many, Get My Bookings, Get Reschedule Times, Reschedule, Search CRM Contacts, Send Confirmation Email, Update, Update CRM Lists, Update CRM Tags |
+| Availability Schedule | Clone, Create, Delete, Get, Get Many, Get Usages, Rename, Set as Default, Update |
+| Host | Get Many, Get Others, Search Users |
+| Report | Get Activities, Get Graph, Get Overview |
+| Setting | Get General, Get Integration Settings, Get MCP Settings, Get Menu, Get Modules, Get Pages, Install MCP Adapter, Install Plugin, Update Add-on Settings, Update General, Update Integration Settings, Update MCP Settings, Update Modules, Update Payment Settings, Update Theme, Update Usage Sharing |
 | Trigger (polling) | New Booking (`latest_bookings`, `created_at`), Booking Cancelled (`cancelled`, `updated_at`); optional calendar |
 
 0.2.0 covers every free route in `fluentbooking-routes.json` (Chowderr, 2026-12-06: a node covers essentially all free endpoints).

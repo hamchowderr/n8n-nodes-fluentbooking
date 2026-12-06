@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-fluentbooking",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "n8n community node for FluentBooking (WordPress appointment scheduling and booking plugin)",
   "license": "MIT",
   "homepage": "https://github.com/hamchowderr/n8n-nodes-fluentbooking",
