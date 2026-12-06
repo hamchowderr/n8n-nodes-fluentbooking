@@ -7,6 +7,10 @@ import {
 import { bookingFields, bookingOperations } from './resources/booking';
 import { calendarFields, calendarOperations } from './resources/calendar';
 import { eventTypeFields, eventTypeOperations } from './resources/eventType';
+import {
+	eventTypeIntegrationFields,
+	eventTypeIntegrationOperations,
+} from './resources/eventTypeIntegration';
 import { hostFields, hostOperations } from './resources/host';
 import { reportFields, reportOperations } from './resources/report';
 
@@ -50,6 +54,7 @@ export class Fluentbooking implements INodeType {
 					{ name: 'Booking', value: 'booking' },
 					{ name: 'Calendar', value: 'calendar' },
 					{ name: 'Event Type', value: 'eventType' },
+					{ name: 'Event Type Integration', value: 'eventTypeIntegration' },
 					{ name: 'Host', value: 'host' },
 					{ name: 'Report', value: 'report' },
 				],
@@ -63,6 +68,8 @@ export class Fluentbooking implements INodeType {
 			...calendarFields,
 			eventTypeOperations,
 			...eventTypeFields,
+			eventTypeIntegrationOperations,
+			...eventTypeIntegrationFields,
 			hostOperations,
 			...hostFields,
 			reportOperations,
