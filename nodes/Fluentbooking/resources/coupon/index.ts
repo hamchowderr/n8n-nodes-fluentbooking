@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { getManyFields, operationRouting } from '../../shared/routing';
+import { getManyFields, operationRouting, optionalFields } from '../../shared/routing';
 
 /**
  * Discount codes for paid event types (FluentBooking Pro). The Coupon add-on
@@ -81,7 +81,12 @@ export const couponOperations: INodeProperties = {
 			value: 'getAll',
 			action: 'Get many coupons',
 			description: `Requires FluentBooking Pro. List coupons, newest first. ${NEEDS_MODULE}`,
-			routing: operationRouting({ method: 'GET', path: '/coupons', pro: true, rootProperty: 'coupons' }),
+			routing: operationRouting({
+				method: 'GET',
+				path: '/coupons',
+				pro: true,
+				rootProperty: 'coupons',
+			}),
 		},
 		{
 			name: 'Update',
@@ -118,15 +123,17 @@ export const couponFields: INodeProperties[] = [
 		required: true,
 		displayOptions: { show: show(['getForEventType']) },
 	},
-	{
-		displayName: 'Search',
-		name: 'search',
-		description: 'Text to find in the codes; with a search, up to 50 codes are checked',
-		type: 'string',
-		default: '',
-		displayOptions: { show: show(['getForEventType']) },
-		routing: { send: { type: 'query', property: 'search', value: '={{ $value || undefined }}' } },
-	},
+	...optionalFields({ displayName: 'Filters', name: 'filters', show: show(['getForEventType']) }, [
+		{
+			displayName: 'Search',
+			name: 'search',
+			description: 'Text to find in the codes; with a search, up to 50 codes are checked',
+			type: 'string',
+			default: '',
+			displayOptions: { show: show(['getForEventType']) },
+			routing: { send: { type: 'query', property: 'search', value: '={{ $value || undefined }}' } },
+		},
+	]),
 	{
 		displayName: 'Coupon Code',
 		name: 'couponCode',
@@ -182,7 +189,8 @@ export const couponFields: INodeProperties[] = [
 			{
 				displayName: 'Allowed Event Type IDs',
 				name: 'allowedEventIds',
-				description: 'Comma-separated IDs of the event types the coupon works on. Empty: all paid event types.',
+				description:
+					'Comma-separated IDs of the event types the coupon works on. Empty: all paid event types.',
 				type: 'string',
 				default: '',
 				placeholder: 'e.g. 1, 4',
@@ -207,7 +215,8 @@ export const couponFields: INodeProperties[] = [
 			{
 				displayName: 'Failure Messages',
 				name: 'failedMessage',
-				description: 'What attendees see when the coupon is refused. Empty ones use the default text.',
+				description:
+					'What attendees see when the coupon is refused. Empty ones use the default text.',
 				type: 'fixedCollection',
 				default: {},
 				options: [
@@ -306,7 +315,8 @@ export const couponFields: INodeProperties[] = [
 			{
 				displayName: 'Usage Count',
 				name: 'usageCount',
-				description: "How many times it has been used. Send the current count on Update, or it's reset to 0.",
+				description:
+					"How many times it has been used. Send the current count on Update, or it's reset to 0.",
 				type: 'number',
 				default: 0,
 				routing: coupon('usage_count'),

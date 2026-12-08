@@ -7,7 +7,12 @@ import type {
 } from 'n8n-workflow';
 import { scheduleLocator, WEEKDAY_OPTIONS } from '../../shared/descriptions';
 import { weeklyHoursToBody } from '../../shared/fluentbooking';
-import { getManyFields, operationRouting, outputFields } from '../../shared/routing';
+import {
+	getManyFields,
+	operationRouting,
+	outputFields,
+	optionalFields,
+} from '../../shared/routing';
 
 /** Fields kept by 'Simplified' for an availability schedule. */
 const SCHEDULE_SIMPLE_FIELDS = [
@@ -192,17 +197,24 @@ export const availabilityScheduleFields: INodeProperties[] = [
 		displayOptions: { show: show(['create', 'rename']) },
 		routing: { send: { type: 'body', property: 'title' } },
 	},
-	{
-		displayName: 'Time Zone',
-		name: 'scheduleTimezone',
-		description:
-			"The schedule's time zone, as an IANA name. Leave empty for the time zone of the host's calendar.",
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. America/New_York',
-		displayOptions: { show: show(['create']) },
-		routing: { send: { type: 'body', property: 'timezone', value: '={{ $value || undefined }}' } },
-	},
+	...optionalFields(
+		{ displayName: 'Additional Fields', name: 'additionalFields', show: show(['create']) },
+		[
+			{
+				displayName: 'Time Zone',
+				name: 'scheduleTimezone',
+				description:
+					"The schedule's time zone, as an IANA name. Leave empty for the time zone of the host's calendar.",
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. America/New_York',
+				displayOptions: { show: show(['create']) },
+				routing: {
+					send: { type: 'body', property: 'timezone', value: '={{ $value || undefined }}' },
+				},
+			},
+		],
+	),
 
 	// Update
 	{
@@ -248,18 +260,20 @@ export const availabilityScheduleFields: INodeProperties[] = [
 	// Get Many
 	...getManyFields(show(['getAll'])),
 	...getManyFields(show(['getUsages'])),
-	{
-		displayName: 'Host User ID',
-		name: 'hostId',
-		description:
-			"Only schedules of this host, by WordPress user ID. Leave at 0 for every host's schedules.",
-		type: 'number',
-		default: 0,
-		displayOptions: { show: show(['getAll']) },
-		routing: {
-			send: { type: 'query', property: 'filters[author]', value: '={{ $value || undefined }}' },
+	...optionalFields({ displayName: 'Filters', name: 'filters', show: show(['getAll']) }, [
+		{
+			displayName: 'Host User ID',
+			name: 'hostId',
+			description:
+				"Only schedules of this host, by WordPress user ID. Leave at 0 for every host's schedules.",
+			type: 'number',
+			default: 0,
+			displayOptions: { show: show(['getAll']) },
+			routing: {
+				send: { type: 'query', property: 'filters[author]', value: '={{ $value || undefined }}' },
+			},
 		},
-	},
+	]),
 
 	...outputFields(show(['get', 'getAll']), 'id', SCHEDULE_ALL_FIELDS),
 ];

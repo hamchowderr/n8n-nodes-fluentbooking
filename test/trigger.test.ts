@@ -25,7 +25,11 @@ function poller(
 	mode: 'manual' | 'trigger',
 	staticData: IDataObject,
 	pages: IDataObject[][],
-	parameters: IDataObject = { event: 'newBooking', calendarId: { __rl: true, mode: 'list', value: '' } },
+	parameters: IDataObject = {
+		event: 'newBooking',
+		calendarId: { __rl: true, mode: 'list', value: '' },
+	},
+	typeVersion = 1,
 ) {
 	const request = vi.fn();
 	for (const data of pages) {
@@ -39,7 +43,7 @@ function poller(
 		return value;
 	};
 	const partial: Partial<IPollFunctions> = {
-		getNode: () => node,
+		getNode: () => ({ ...node, typeVersion }),
 		getMode: () => mode,
 		getNodeParameter: getNodeParameter as IPollFunctions['getNodeParameter'],
 		getWorkflowStaticData: () => staticData,
@@ -82,6 +86,45 @@ describe('FluentBooking Trigger', () => {
 	it('polls and is not usable as a tool', () => {
 		expect(trigger.description.usableAsTool).toBeUndefined();
 		expect(trigger.description.polling).toBe(true);
+		expect(trigger.description.version).toEqual([1, 2]);
+	});
+
+	it('registers its webhook only in webhook mode', () => {
+		const [hook] = trigger.description.webhooks ?? [];
+		expect(hook.httpMethod).toBe('={{$parameter["mode"] === "webhook" ? "POST" : ""}}');
+		expect(trigger.webhookMethods.default.create).toBeTypeOf('function');
+	});
+
+	it('does not poll in webhook mode', async () => {
+		const { ctx, request } = poller('trigger', {}, [], { mode: 'webhook' }, 2);
+		expect(await trigger.poll.call(ctx)).toBeNull();
+		expect(request).not.toHaveBeenCalled();
+	});
+
+	it('version 2 reads the calendar from Options', async () => {
+		const state: IDataObject = {};
+		const { ctx, request } = poller(
+			'trigger',
+			state,
+			[[]],
+			{
+				mode: 'polling',
+				event: 'newBooking',
+				options: { calendarId: { __rl: true, mode: 'id', value: '3' } },
+			},
+			2,
+		);
+		await trigger.poll.call(ctx);
+		expect(request.mock.calls[0][1].qs).toMatchObject({ 'filters[author]': '3' });
+		expect(state).toHaveProperty(['newBooking:3']);
+	});
+
+	it('version 2 without a calendar watches every calendar', async () => {
+		const state: IDataObject = {};
+		const { ctx, request } = poller('trigger', state, [[]], { event: 'newBooking' }, 2);
+		await trigger.poll.call(ctx);
+		expect(request.mock.calls[0][1].qs).not.toHaveProperty('filters[author]');
+		expect(state).toHaveProperty(['newBooking:']);
 	});
 
 	it('only sets the cursor on the first poll, reading the newest bookings', async () => {

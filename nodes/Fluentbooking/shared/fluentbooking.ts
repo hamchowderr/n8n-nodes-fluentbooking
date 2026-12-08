@@ -81,10 +81,14 @@ export function weeklyHoursToBody(path: string): PreSendAction {
 		const end = clockTime(this.getNodeParameter('endTime', ''));
 		const itemIndex = itemIndexOf(this);
 		if (!start || !end) {
-			throw new NodeOperationError(this.getNode(), "'Start Time' and 'End Time' need a time such as 09:00", {
-				description: 'Enter both times in 24-hour HH:MM format.',
-				itemIndex,
-			});
+			throw new NodeOperationError(
+				this.getNode(),
+				"'Start Time' and 'End Time' need a time such as 09:00",
+				{
+					description: 'Enter both times in 24-hour HH:MM format.',
+					itemIndex,
+				},
+			);
 		}
 		if (start >= end) {
 			throw new NodeOperationError(this.getNode(), "'End Time' must be later than 'Start Time'", {
@@ -125,7 +129,9 @@ export function locationToBody(path: string): PreSendAction {
 		const type = this.getNodeParameter('locationType', 'online_meeting') as string;
 		const location = locationSetting({
 			type,
-			title: this.getNodeParameter('locationTitle', '') as string,
+			// Calendar > Create keeps an optional title in 'Additional Fields' from version 2.
+			title: (this.getNodeParameter('locationTitle', '') ||
+				this.getNodeParameter('additionalFields.locationTitle', '')) as string,
 			details: this.getNodeParameter('locationDetails', '') as string,
 			meetingLink: this.getNodeParameter('meetingLink', '') as string,
 			hostPhoneNumber: this.getNodeParameter('hostPhoneNumber', '') as string,
@@ -189,7 +195,11 @@ export const eventTimeToBody: PreSendAction = async function (
 			itemIndex,
 		});
 	}
-	const body = { ...((requestOptions.body as IDataObject) ?? {}), event_time: eventTime, timezone: timeZone };
+	const body = {
+		...((requestOptions.body as IDataObject) ?? {}),
+		event_time: eventTime,
+		timezone: timeZone,
+	};
 	return { ...requestOptions, body };
 };
 
@@ -200,7 +210,13 @@ export function flattenSlots(availableSlots: unknown, timeZone: unknown): IDataO
 	for (const [date, slots] of Object.entries(availableSlots as IDataObject)) {
 		if (!Array.isArray(slots)) continue;
 		for (const slot of slots as IDataObject[]) {
-			rows.push({ date, start: slot.start, end: slot.end, timezone: timeZone as string, remaining: slot.remaining });
+			rows.push({
+				date,
+				start: slot.start,
+				end: slot.end,
+				timezone: timeZone as string,
+				remaining: slot.remaining,
+			});
 		}
 	}
 	return rows;
@@ -244,7 +260,10 @@ interface LimitRow {
 }
 
 function limitGroup(rows: LimitRow[] | undefined): IDataObject {
-	const limits = (rows ?? []).map((row) => ({ unit: row.unit ?? 'per_day', value: row.value ?? 0 }));
+	const limits = (rows ?? []).map((row) => ({
+		unit: row.unit ?? 'per_day',
+		value: row.value ?? 0,
+	}));
 	return { enabled: limits.length > 0, limits };
 }
 

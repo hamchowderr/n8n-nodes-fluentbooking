@@ -5,7 +5,7 @@ import type {
 	INodeProperties,
 	PostReceiveAction,
 } from 'n8n-workflow';
-import { operationRouting } from '../../shared/routing';
+import { operationRouting, optionalFields } from '../../shared/routing';
 
 const show = (operation: string[]) => ({ resource: ['report'], operation });
 
@@ -58,8 +58,13 @@ export const reportOperations: INodeProperties = {
 			name: 'Get Activities',
 			value: 'getActivities',
 			action: 'Get booking activity log',
-			description: 'List the latest 100 booking activities (status changes, emails, errors), newest first',
-			routing: operationRouting({ method: 'GET', path: '/reports/activities', rootProperty: 'activities' }),
+			description:
+				'List the latest 100 booking activities (status changes, emails, errors), newest first',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/reports/activities',
+				rootProperty: 'activities',
+			}),
 		},
 		{
 			name: 'Get Graph',
@@ -91,26 +96,34 @@ export const reportOperations: INodeProperties = {
 };
 
 export const reportFields: INodeProperties[] = [
-	{
-		displayName: 'From',
-		name: 'graphFrom',
-		description: 'First day, as YYYY-MM-DD. Empty means 6 days ago. Over 62 days the counts are per week, over 92 per month.',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. 2026-12-01',
-		displayOptions: { show: show(['getGraph']) },
-		routing: { send: { type: 'query', property: 'date_range[0]', value: '={{ $value || undefined }}' } },
-	},
-	{
-		displayName: 'To',
-		name: 'graphTo',
-		description: 'The day the count stops, as YYYY-MM-DD: it is not counted itself. Empty means tomorrow.',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. 2026-12-31',
-		displayOptions: { show: show(['getGraph']) },
-		routing: { send: { type: 'query', property: 'date_range[1]', value: '={{ $value || undefined }}' } },
-	},
+	...optionalFields({ displayName: 'Options', name: 'graphOptions', show: show(['getGraph']) }, [
+		{
+			displayName: 'From',
+			name: 'graphFrom',
+			description:
+				'First day, as YYYY-MM-DD. Empty means 6 days ago. Over 62 days the counts are per week, over 92 per month.',
+			type: 'string',
+			default: '',
+			placeholder: 'e.g. 2026-12-01',
+			displayOptions: { show: show(['getGraph']) },
+			routing: {
+				send: { type: 'query', property: 'date_range[0]', value: '={{ $value || undefined }}' },
+			},
+		},
+		{
+			displayName: 'To',
+			name: 'graphTo',
+			description:
+				'The day the count stops, as YYYY-MM-DD: it is not counted itself. Empty means tomorrow.',
+			type: 'string',
+			default: '',
+			placeholder: 'e.g. 2026-12-31',
+			displayOptions: { show: show(['getGraph']) },
+			routing: {
+				send: { type: 'query', property: 'date_range[1]', value: '={{ $value || undefined }}' },
+			},
+		},
+	]),
 	{
 		displayName: 'Options',
 		name: 'reportOptions',

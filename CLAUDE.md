@@ -6,7 +6,7 @@
 
 - n8n community node for FluentBooking, the WordPress appointment scheduling plugin by WPManageNinja. Package `n8n-nodes-fluentbooking`, repo `hamchowderr/n8n-nodes-fluentbooking`, MIT.
 - Target: verified community node, installable on n8n Cloud.
-- Shape: one action node (`nodes/Fluentbooking`, declarative with programmatic hooks), one polling trigger node (`nodes/FluentbookingTrigger`: New Booking, Booking Cancelled; works on free sites), one webhook trigger node (`nodes/FluentbookingProTrigger`: registers FluentBooking Pro webhook feeds, one per event), one credential (`credentials/FluentbookingApi.credentials.ts`).
+- Shape: one action node (`nodes/Fluentbooking`, declarative with programmatic hooks), one trigger node (`nodes/FluentbookingTrigger`, n8n allows one per package) with two modes: polling (New Booking, Booking Cancelled; works on free sites) and webhook (`webhook.ts`: registers FluentBooking Pro webhook feeds, one per event). Both nodes have light versions 1 and 2 (n8n review 2026-12-08: optional fields in collections from version 2; version 1 keeps them top level). One credential (`credentials/FluentbookingApi.credentials.ts`).
 - Built from the same template as `hamchowderr/n8n-nodes-fluentcrm`: the shared files (`credentials/`, `nodes/*/shared/`, the trigger's poller) are copied from it, not imported, because verified nodes can't have runtime dependencies. Keep them in step: a fix in one package goes to the other.
 
 ## Read first

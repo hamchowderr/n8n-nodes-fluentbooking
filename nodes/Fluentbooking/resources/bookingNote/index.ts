@@ -1,6 +1,6 @@
 import type { INodeProperties } from 'n8n-workflow';
 import { bookingLocator } from '../../shared/descriptions';
-import { getManyFields, operationRouting } from '../../shared/routing';
+import { getManyFields, operationRouting, optionalFields } from '../../shared/routing';
 
 /**
  * Private notes a host keeps on a booking (FluentBooking Pro). A note can be
@@ -77,27 +77,36 @@ export const bookingNoteFields: INodeProperties[] = [
 		displayOptions: { show: show(['create', 'update']) },
 		routing: body('note'),
 	},
-	{
-		displayName: 'Title',
-		name: 'title',
-		description:
-			'A heading for the note, up to 192 characters. Empty uses "Note added by" and the author\'s name.',
-		type: 'string',
-		default: '',
-		displayOptions: { show: show(['create', 'update']) },
-		routing: body('title'),
-	},
-	{
-		displayName: 'Add to FluentCRM Profile',
-		name: 'addToCrm',
-		description:
-			"Whether to also copy the note to the attendee's FluentCRM contact. Needs FluentCRM; group bookings can't be copied.",
-		type: 'boolean',
-		default: false,
-		displayOptions: { show: show(['create']) },
-		routing: {
-			send: { type: 'body', property: 'add_to_crm', value: '={{ $value ? "yes" : "no" }}' },
+	...optionalFields(
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			show: show(['create', 'update']),
 		},
-	},
+		[
+			{
+				displayName: 'Title',
+				name: 'title',
+				description:
+					'A heading for the note, up to 192 characters. Empty uses "Note added by" and the author\'s name.',
+				type: 'string',
+				default: '',
+				displayOptions: { show: show(['create', 'update']) },
+				routing: body('title'),
+			},
+			{
+				displayName: 'Add to FluentCRM Profile',
+				name: 'addToCrm',
+				description:
+					"Whether to also copy the note to the attendee's FluentCRM contact. Needs FluentCRM; group bookings can't be copied.",
+				type: 'boolean',
+				default: false,
+				displayOptions: { show: show(['create']) },
+				routing: {
+					send: { type: 'body', property: 'add_to_crm', value: '={{ $value ? "yes" : "no" }}' },
+				},
+			},
+		],
+	),
 	...getManyFields(show(['getAll']), { paginated: false }),
 ];

@@ -32,7 +32,8 @@ export class Fluentbooking implements INodeType {
 			dark: 'file:../../icons/fluentbooking.dark.svg',
 		},
 		group: ['transform'],
-		version: 1,
+		version: [1, 2],
+		defaultVersion: 2,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
 			'Manage calendars, event types, bookings, availability schedules, integrations and settings in FluentBooking',

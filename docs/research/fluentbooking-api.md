@@ -169,7 +169,10 @@ Triggers: `after_booking_scheduled` (Booking Confirmed), `booking_schedule_cance
 
 Pro lab fixtures (permanent): calendar 1 (prolab-admin) with event types 1 "Pro Lab Consult" (30 min) and 2 "Pro Lab Strategy Call" (60 min); webhook feed 2 on event 1 (disabled). Python's default user agent is blocked by Cloudflare on the lab: send a User-Agent.
 
-### FluentBooking Pro Trigger (webhook, verified 2026-12-08)
+### FluentBooking Trigger, webhook mode (verified 2026-12-08)
+
+Until 0.3.0 this was a separate FluentBooking Pro Trigger node. n8n's Creator Portal review (2026-12-08) allows one trigger node per package, so from 0.4.0 it is the `webhook` mode of `fluentbookingTrigger` (`nodes/FluentbookingTrigger/webhook.ts`). The node keeps `polling: true` (n8n's activation reads `pollTimes` whenever a node has `poll()`, so 'Poll Times' shows in both modes) and declares one webhook whose `httpMethod` is `={{$parameter["mode"] === "webhook" ? "POST" : ""}}`: n8n skips a webhook with an empty method, so polling mode registers none, and `poll()` returns null in webhook mode. Checked on local n8n 2.50.6: polling mode activates without touching the feeds route and its Fetch Test Event returns a booking; webhook mode shows the Webhook URLs panel, and activation and Fetch Test Event call the feeds route (404 on a free site).
+
 
 - One feed per chosen trigger on the chosen event type, `request_url` = n8n webhook URL + `?event=<trigger>` (the body doesn't name the trigger; for reschedules the stored booking status is still `scheduled`). Feeds send `X-N8n-Webhook-Secret`, checked with `timingSafeEqual`. Output `{event, booking, calendar_event}`; `booking` carries `custom_fields` and, when set, `reschedule_reason` / `cancellation_reason`.
 - Save refuses URLs `wp_http_validate_url` rejects (unresolvable or private hosts): "Please provide a valid public http/https webhook URL." (422), shown as the activation error.

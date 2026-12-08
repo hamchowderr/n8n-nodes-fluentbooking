@@ -6,6 +6,7 @@ import type {
 	PostReceiveAction,
 } from 'n8n-workflow';
 import { flattenSlots } from '../../shared/fluentbooking';
+import { optionalFields } from '../../shared/routing';
 
 /**
  * Event type operations that FluentBooking Pro adds: hosts, advanced and
@@ -84,23 +85,27 @@ export const eventTypeProFields: INodeProperties[] = [
 			},
 		},
 	},
-	{
-		displayName: 'Organizer User ID',
-		name: 'organizerId',
-		description: 'The host who organizes the event type. Must be one of the hosts. 0 keeps the current one.',
-		type: 'number',
-		default: 0,
-		displayOptions: { show: show(['setHosts']) },
-		routing: {
-			send: { type: 'body', property: 'organizer_id', value: '={{ $value || undefined }}' },
+	...optionalFields({ displayName: 'Options', name: 'options', show: show(['setHosts']) }, [
+		{
+			displayName: 'Organizer User ID',
+			name: 'organizerId',
+			description:
+				'The host who organizes the event type. Must be one of the hosts. 0 keeps the current one.',
+			type: 'number',
+			default: 0,
+			displayOptions: { show: show(['setHosts']) },
+			routing: {
+				send: { type: 'body', property: 'organizer_id', value: '={{ $value || undefined }}' },
+			},
 		},
-	},
+	]),
 
 	// Set Recurrence
 	{
 		displayName: 'Repeat',
 		name: 'recurringEnabled',
-		description: 'Whether one booking books a series of meetings. Turning it on turns off multiple bookings.',
+		description:
+			'Whether one booking books a series of meetings. Turning it on turns off multiple bookings.',
 		type: 'boolean',
 		default: true,
 		displayOptions: { show: show(['setRecurrence']) },
@@ -131,7 +136,7 @@ export const eventTypeProFields: INodeProperties[] = [
 	{
 		displayName: 'Every',
 		name: 'recurringInterval',
-		description: "Repeat every this many days, weeks, months or years (1 to 12)",
+		description: 'Repeat every this many days, weeks, months or years (1 to 12)',
 		type: 'number',
 		typeOptions: { minValue: 1, maxValue: 12 },
 		default: 1,
@@ -171,7 +176,7 @@ export const eventTypeProFields: INodeProperties[] = [
 		displayName: 'Times',
 		name: 'oneOffTimes',
 		description:
-			'The offered times as JSON: each date (YYYY-MM-DD) with a list of start times (HH:MM) in the host\'s time zone. A group event takes one time.',
+			"The offered times as JSON: each date (YYYY-MM-DD) with a list of start times (HH:MM) in the host's time zone. A group event takes one time.",
 		type: 'json',
 		default: '{\n  "2026-12-20": ["09:00", "14:00"]\n}',
 		required: true,
@@ -184,28 +189,34 @@ export const eventTypeProFields: INodeProperties[] = [
 			},
 		},
 	},
-	{
-		displayName: 'Reserve Times',
-		name: 'reserveTime',
-		description:
-			"Whether to block these times on the host's calendar now, before anyone books them",
-		type: 'boolean',
-		default: false,
-		displayOptions: { show: show(['setOneOffTimes']) },
-		routing: { send: { type: 'body', property: 'reserve_time' } },
-	},
+	...optionalFields({ displayName: 'Options', name: 'options', show: show(['setOneOffTimes']) }, [
+		{
+			displayName: 'Reserve Times',
+			name: 'reserveTime',
+			description:
+				"Whether to block these times on the host's calendar now, before anyone books them",
+			type: 'boolean',
+			default: false,
+			displayOptions: { show: show(['setOneOffTimes']) },
+			routing: { send: { type: 'body', property: 'reserve_time' } },
+		},
+	]),
 
 	// Get One-Off Times
-	{
-		displayName: 'From',
-		name: 'oneOffStartDate',
-		description: 'List times from this date (YYYY-MM-DD). Leave empty for today.',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. 2026-12-14',
-		displayOptions: { show: show(['getOneOffTimes']) },
-		routing: { send: { type: 'query', property: 'start_date', value: '={{ $value || undefined }}' } },
-	},
+	...optionalFields({ displayName: 'Options', name: 'options', show: show(['getOneOffTimes']) }, [
+		{
+			displayName: 'From',
+			name: 'oneOffStartDate',
+			description: 'List times from this date (YYYY-MM-DD). Leave empty for today.',
+			type: 'string',
+			default: '',
+			placeholder: 'e.g. 2026-12-14',
+			displayOptions: { show: show(['getOneOffTimes']) },
+			routing: {
+				send: { type: 'query', property: 'start_date', value: '={{ $value || undefined }}' },
+			},
+		},
+	]),
 
 	{
 		displayName: 'Payment Settings',

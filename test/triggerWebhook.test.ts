@@ -2,14 +2,15 @@ import type { IDataObject, IHookFunctions, IWebhookFunctions } from 'n8n-workflo
 import { describe, expect, it, vi } from 'vitest';
 import {
 	DELIVERY_HEADER,
-	FluentbookingProTrigger,
 	feedUrl,
-} from '../nodes/FluentbookingProTrigger/FluentbookingProTrigger.node';
+	webhook,
+	webhookMethods,
+} from '../nodes/FluentbookingTrigger/webhook';
 import { node } from './helpers';
 
 const URL = 'https://n8n.example.com/webhook/abc/webhook';
 const PATH = '/calendars/1/events/2/webhooks';
-const hooks = new FluentbookingProTrigger().webhookMethods.default;
+const hooks = webhookMethods.default;
 
 function hookContext(
 	staticData: IDataObject,
@@ -152,7 +153,7 @@ function webhookContext(secret: string | undefined, header: string | undefined) 
 }
 
 describe('webhook delivery', () => {
-	const trigger = new FluentbookingProTrigger();
+	const trigger = { webhook };
 
 	it('emits the trigger with the booking when the secret matches', async () => {
 		const { ctx } = webhookContext('abc', 'abc');
