@@ -1,7 +1,13 @@
 import type { INodeProperties } from 'n8n-workflow';
 import { calendarLocator, LOCATION_OPTIONS, WEEKDAY_OPTIONS } from '../../shared/descriptions';
 import { locationToBody, weeklyHoursToBody } from '../../shared/fluentbooking';
-import { addToBody, getManyFields, operationRouting, outputFields } from '../../shared/routing';
+import {
+	addToBody,
+	getManyFields,
+	operationRouting,
+	outputFields,
+	optionalFields,
+} from '../../shared/routing';
 
 /** Fields kept by 'Simplified' for a calendar. */
 const CALENDAR_SIMPLE_FIELDS = [
@@ -102,7 +108,11 @@ export const calendarOperations: INodeProperties = {
 			value: 'delete',
 			action: 'Delete calendar',
 			description: 'Permanently remove a calendar and its event types',
-			routing: operationRouting({ method: 'DELETE', path: '/calendars/{calendarId}', deleted: true }),
+			routing: operationRouting({
+				method: 'DELETE',
+				path: '/calendars/{calendarId}',
+				deleted: true,
+			}),
 		},
 		{
 			name: 'Get',
@@ -156,8 +166,7 @@ export const calendarOperations: INodeProperties = {
 			name: 'Get Sharing Settings',
 			value: 'getSharingSettings',
 			action: 'Get calendar sharing settings',
-			description:
-				"Retrieve a calendar's landing page settings and its share and public links",
+			description: "Retrieve a calendar's landing page settings and its share and public links",
 			routing: operationRouting({
 				method: 'GET',
 				path: '/calendars/{calendarId}/sharing-settings',
@@ -167,7 +176,7 @@ export const calendarOperations: INodeProperties = {
 			name: 'Reorder Event Types',
 			value: 'reorderEventTypes',
 			action: 'Reorder calendar event types',
-			description: 'Set the order in which event types appear on the calendar\'s booking page',
+			description: "Set the order in which event types appear on the calendar's booking page",
 			routing: operationRouting({
 				method: 'POST',
 				path: '/calendars/{calendarId}/event-order',
@@ -192,9 +201,11 @@ export const calendarOperations: INodeProperties = {
 			name: 'Update Sharing Settings',
 			value: 'updateSharingSettings',
 			action: 'Update calendar sharing settings',
-			description:
-				"Turn a calendar's landing page on or off and choose which event types it lists",
-			routing: operationRouting({ method: 'POST', path: '/calendars/{calendarId}/sharing-settings' }),
+			description: "Turn a calendar's landing page on or off and choose which event types it lists",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/sharing-settings',
+			}),
 		},
 	],
 	default: 'getAll',
@@ -243,7 +254,8 @@ export const calendarFields: INodeProperties[] = [
 			{
 				displayName: 'Event Type Kind',
 				name: 'eventType',
-				description: 'The kind of event type the locations are for. Free FluentBooking books only Single.',
+				description:
+					'The kind of event type the locations are for. Free FluentBooking books only Single.',
 				type: 'options',
 				options: EVENT_KIND_OPTIONS,
 				default: 'single',
@@ -256,7 +268,9 @@ export const calendarFields: INodeProperties[] = [
 					'The WordPress user ID of the host the event type will belong to. Leave empty for the user in the credential.',
 				type: 'number',
 				default: 0,
-				routing: { send: { type: 'query', property: 'user_id', value: '={{ $value || undefined }}' } },
+				routing: {
+					send: { type: 'query', property: 'user_id', value: '={{ $value || undefined }}' },
+				},
 			},
 			{
 				displayName: 'Team Member User IDs',
@@ -348,7 +362,9 @@ export const calendarFields: INodeProperties[] = [
 					"Return the public link of this event type in 'public_url' instead of the calendar's",
 				type: 'number',
 				default: 0,
-				routing: { send: { type: 'query', property: 'event_id', value: '={{ $value || undefined }}' } },
+				routing: {
+					send: { type: 'query', property: 'event_id', value: '={{ $value || undefined }}' },
+				},
 			},
 		],
 	},
@@ -358,7 +374,7 @@ export const calendarFields: INodeProperties[] = [
 		displayName: 'Event Type IDs',
 		name: 'eventOrder',
 		description:
-			'IDs of the calendar\'s event types in the order the booking page shows them, separated by commas',
+			"IDs of the calendar's event types in the order the booking page shows them, separated by commas",
 		type: 'string',
 		default: '',
 		required: true,
@@ -457,14 +473,47 @@ export const calendarFields: INodeProperties[] = [
 		default: 'online_meeting',
 		displayOptions: { show: show(['create']) },
 	},
-	{
-		displayName: 'Location Title',
-		name: 'locationTitle',
-		description: 'The name of the location shown to attendees, e.g. Zoom or Head Office',
-		type: 'string',
-		default: '',
-		displayOptions: { show: show(['create']) },
-	},
+	...optionalFields(
+		{ displayName: 'Additional Fields', name: 'additionalFields', show: show(['create']) },
+		[
+			{
+				displayName: 'Location Title',
+				name: 'locationTitle',
+				description: 'The name of the location shown to attendees, e.g. Zoom or Head Office',
+				type: 'string',
+				default: '',
+				displayOptions: { show: show(['create']) },
+			},
+		],
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: { show: show(['create']) },
+			options: [
+				{
+					displayName: 'Event Description',
+					name: 'eventDescription',
+					description: 'Description of the first event type, shown on its booking page',
+					type: 'string',
+					typeOptions: { rows: 3 },
+					default: '',
+					routing: body('calendar.slot.description'),
+				},
+				{
+					displayName: 'Host User ID',
+					name: 'userId',
+					description:
+						'The WordPress user ID of the host who owns the calendar. Leave empty for the user in the credential.',
+					type: 'number',
+					default: 0,
+					routing: body('calendar.user_id'),
+				},
+			],
+		},
+	),
 	{
 		displayName: 'Meeting Link',
 		name: 'meetingLink',
@@ -494,34 +543,6 @@ export const calendarFields: INodeProperties[] = [
 		placeholder: 'e.g. +15555550123',
 		displayOptions: { show: { ...show(['create']), locationType: ['phone_organizer'] } },
 	},
-	{
-		displayName: 'Additional Fields',
-		name: 'additionalFields',
-		type: 'collection',
-		placeholder: 'Add Field',
-		default: {},
-		displayOptions: { show: show(['create']) },
-		options: [
-			{
-				displayName: 'Event Description',
-				name: 'eventDescription',
-				description: 'Description of the first event type, shown on its booking page',
-				type: 'string',
-				typeOptions: { rows: 3 },
-				default: '',
-				routing: body('calendar.slot.description'),
-			},
-			{
-				displayName: 'Host User ID',
-				name: 'userId',
-				description:
-					'The WordPress user ID of the host who owns the calendar. Leave empty for the user in the credential.',
-				type: 'number',
-				default: 0,
-				routing: body('calendar.user_id'),
-			},
-		],
-	},
 
 	// Update
 	{
@@ -537,15 +558,24 @@ export const calendarFields: INodeProperties[] = [
 
 	// Get Many
 	...getManyFields(show(['getAll'])),
-	{
-		displayName: 'Search',
-		name: 'search',
-		description: "Only calendars whose name, or one of whose event types' title, contains this text",
-		type: 'string',
-		default: '',
-		displayOptions: { show: show(['getAll']) },
-		routing: { send: { type: 'query', property: 'query[search]', value: '={{ $value || undefined }}' } },
-	},
+	...optionalFields({ displayName: 'Filters', name: 'filters', show: show(['getAll']) }, [
+		{
+			displayName: 'Search',
+			name: 'search',
+			description:
+				"Only calendars whose name, or one of whose event types' title, contains this text",
+			type: 'string',
+			default: '',
+			displayOptions: { show: show(['getAll']) },
+			routing: {
+				send: { type: 'query', property: 'query[search]', value: '={{ $value || undefined }}' },
+			},
+		},
+	]),
 
-	...outputFields(show(['get', 'getAll', 'reorderEventTypes', 'update']), 'id', CALENDAR_ALL_FIELDS),
+	...outputFields(
+		show(['get', 'getAll', 'reorderEventTypes', 'update']),
+		'id',
+		CALENDAR_ALL_FIELDS,
+	),
 ];

@@ -31,11 +31,10 @@
 
 ## ⚡ What it does
 
-Three nodes and one credential:
+Two nodes and one credential:
 
 - **FluentBooking** works with calendars, event types and their integrations, bookings, availability schedules, hosts, reports and settings: every route of FluentBooking's REST API, free and Pro. It does what the WordPress user behind the credential can do in FluentBooking.
-- **FluentBooking Trigger** watches for new and cancelled bookings, and starts your workflow once for each one. Works on the free plugin.
-- **FluentBooking Pro Trigger** starts your workflow the moment a booking is confirmed, cancelled, rejected, rescheduled or completed. It uses FluentBooking Pro's outgoing webhooks and sets them up for you.
+- **FluentBooking Trigger** starts your workflow when a booking happens, in one of two modes. **Polling** watches for new and cancelled bookings and works on the free plugin. **Webhook** starts the workflow the moment a booking is confirmed, cancelled, rejected, rescheduled or completed; it uses FluentBooking Pro's outgoing webhooks and sets them up for you.
 
 Typical workflows:
 
@@ -106,8 +105,8 @@ Booking times are stored in UTC, as FluentBooking stores them.
    ┌──────────────────────┼─────────────────────────┐
    ▼                      ▼                         ▼
 ┌──────────────────┐ ┌────────────────────────┐ ┌──────────────────────────┐
-│ FluentBooking    │ │ FluentBooking Trigger  │ │ FluentBooking Pro Trigger│
-│ (action node)    │ │ (polling)              │ │ (webhook, Pro)           │
+│ FluentBooking    │ │ FluentBooking Trigger  │ │ FluentBooking Trigger    │
+│ (action node)    │ │ Mode: Polling          │ │ Mode: Webhook (Pro)      │
 └────────┬─────────┘ └───────────┬────────────┘ └────────────┬─────────────┘
          │  Basic auth: WordPress username + application password    ▲
          ▼                       ▼                           │      │ FluentBooking
@@ -117,7 +116,7 @@ Booking times are stored in UTC, as FluentBooking stores them.
 └───────────────────────────────────────────────────┘
 ```
 
-The action node is declarative: each operation maps to one FluentBooking route, with small hooks where the API needs help. Those hooks build the weekly hours and location objects, turn your start time into the time FluentBooking reads, unwrap list responses and trim the output. The polling trigger asks for the newest bookings on each poll and keeps a cursor of the last time and IDs it saw, so it emits each booking once. The Pro trigger creates one FluentBooking webhook feed per event when the workflow is activated, checks a secret header on every delivery, and removes its feeds when the workflow is deactivated.
+The action node is declarative: each operation maps to one FluentBooking route, with small hooks where the API needs help. Those hooks build the weekly hours and location objects, turn your start time into the time FluentBooking reads, unwrap list responses and trim the output. In polling mode the trigger asks for the newest bookings on each poll and keeps a cursor of the last time and IDs it saw, so it emits each booking once. In webhook mode it creates one FluentBooking webhook feed per event when the workflow is activated, checks a secret header on every delivery, and removes its feeds when the workflow is deactivated.
 
 ---
 
@@ -153,16 +152,22 @@ Get, Get Many and Create return a simplified record (10 or fewer fields) by defa
 
 The node can be used as a tool by n8n AI agents. Every field has a description the agent can read: an agent can list event types, call **Get Available Times** and then **Create** a booking.
 
-### FluentBooking Trigger (polling)
+### FluentBooking Trigger
+
+Choose a **Mode**.
+
+**Polling** (works on every site):
 
 - New Booking
 - Booking Cancelled (cancelled or rejected)
 
-Both can watch one calendar or all of them. The trigger checks FluentBooking on the schedule you set and starts the workflow once for each booking.
+Both watch every calendar, or one calendar chosen under **Options**. The trigger checks FluentBooking at the **Poll Times** you set and starts the workflow once for each booking. It sees the bookings the credential's WordPress user can see: connect a WordPress administrator to watch every calendar.
 
-### FluentBooking Pro Trigger (webhook, needs FluentBooking Pro)
+**Webhook** (needs FluentBooking Pro):
 
-Pick an event type and one or more events: Booking Confirmed, Booking Canceled, Booking Completed, Booking Rejected, Booking Rescheduled (the triggers FluentBooking Pro offers). Activating the workflow creates the webhook feeds in FluentBooking; deactivating removes them. Each run gets the booking, the event type and an `event` field naming what happened. Your n8n must be reachable from the WordPress site, because FluentBooking refuses webhook URLs that don't resolve publicly.
+Pick a calendar, an event type and one or more events: Booking Confirmed, Booking Canceled, Booking Completed, Booking Rejected, Booking Rescheduled (the triggers FluentBooking Pro offers). Activating the workflow creates the webhook feeds in FluentBooking; deactivating removes them. Each run gets the booking, the event type and an `event` field naming what happened. **Poll Times** is not used in this mode.
+
+Webhook mode needs an n8n URL the WordPress site can reach: FluentBooking refuses webhook URLs on local or internal addresses. On a site without Pro, or when n8n can't be reached from the site, use polling mode.
 
 ---
 
@@ -193,7 +198,7 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 ## ✅ Compatibility
 
 - n8n 2.46.1 or later.
-- Built against the FluentBooking 2.6 REST API (`fluent-booking/v2`): the free plugin, and FluentBooking Pro 2.6 for the ⭐ operations and the Pro Trigger.
+- Built against the FluentBooking 2.6 REST API (`fluent-booking/v2`): the free plugin, and FluentBooking Pro 2.6 for the ⭐ operations and the trigger's webhook mode.
 - Tested with n8n-workflow 3.4.1.
 
 ---
@@ -213,10 +218,12 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 
 ## ❓ FAQ
 
-- **Do I need FluentBooking Pro?** No. Everything not marked ⭐ works on the free plugin. The ⭐ operations and the Pro Trigger need FluentBooking Pro.
+- **Do I need FluentBooking Pro?** No. Everything not marked ⭐ works on the free plugin. The ⭐ operations and the trigger's webhook mode need FluentBooking Pro.
 - **Do I need to install anything on WordPress?** No. The node uses the REST API that FluentBooking ships and a standard WordPress application password.
 - **Why does the trigger do nothing on its first run?** On purpose. The first poll after activation records where to start, so it doesn't fire for every booking you already have. Use **Fetch Test Event** in the editor to get a sample booking.
-- **Can it start a workflow the moment someone books?** Yes, with FluentBooking Pro: use the **FluentBooking Pro Trigger**. On the free plugin, the polling trigger checks on the interval you choose.
+- **Can it start a workflow the moment someone books?** Yes, with FluentBooking Pro: set the **FluentBooking Trigger** to **Webhook** mode. On the free plugin, polling mode checks on the interval you choose.
+- **Where did the FluentBooking Pro Trigger go?** n8n allows one trigger node per package, so in 0.4.0 it became the **Webhook** mode of the FluentBooking Trigger. Workflows made with the Pro Trigger in 0.3.0 need the trigger replaced: add a FluentBooking Trigger, set **Mode** to **Webhook** and pick the same calendar, event type and events.
+- **What changed in node version 2?** Optional fields such as search text, time zones, start dates and filters moved into **Options**, **Filters** or **Additional Fields** collections, and **Get My Bookings** got **Return All** and **Limit**. Workflows made before 0.4.0 keep node version 1 and work unchanged; new nodes get version 2.
 - **Why can't I see some bookings?** The node sees what the credential's user sees. Use a WordPress administrator to see every calendar.
 
 ---

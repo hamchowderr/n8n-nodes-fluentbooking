@@ -20,8 +20,20 @@ import {
 	locationToBody,
 	weeklyHoursToBody,
 } from '../../shared/fluentbooking';
-import { addToBody, operationRouting, outputFields, parameterToBody } from '../../shared/routing';
-import { eventTypeProFields, eventTypeProOperations, toOneOffTimeItems, unwrapSmsUnlessSmartCodes } from './pro';
+import {
+	addToBody,
+	operationRouting,
+	outputFields,
+	parameterToBody,
+	optionalFields,
+	forVersion,
+} from '../../shared/routing';
+import {
+	eventTypeProFields,
+	eventTypeProOperations,
+	toOneOffTimeItems,
+	unwrapSmsUnlessSmartCodes,
+} from './pro';
 
 /** Fields kept by 'Simplified' for an event type. */
 const EVENT_SIMPLE_FIELDS = [
@@ -118,7 +130,10 @@ export const eventTypeOperations: INodeProperties = {
 			value: 'changeStatus',
 			action: 'Change event type status',
 			description: 'Make an event type bookable (active) or not (draft)',
-			routing: operationRouting({ method: 'PUT', path: '/calendars/{calendarId}/events/{eventId}' }),
+			routing: operationRouting({
+				method: 'PUT',
+				path: '/calendars/{calendarId}/events/{eventId}',
+			}),
 		},
 		{
 			name: 'Clone',
@@ -203,9 +218,11 @@ export const eventTypeOperations: INodeProperties = {
 			name: 'Get Availability Options',
 			value: 'getAvailabilityOptions',
 			action: 'Get event type availability options',
-			description:
-				"List the availability schedules an event type can use, for 'Set Availability'",
-			routing: operationRouting({ method: 'GET', path: '/calendars/{calendarId}/events/{eventId}/availability' }),
+			description: "List the availability schedules an event type can use, for 'Set Availability'",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/events/{eventId}/availability',
+			}),
 		},
 		{
 			name: 'Get Available Times',
@@ -303,8 +320,7 @@ export const eventTypeOperations: INodeProperties = {
 			name: 'Get by ID',
 			value: 'getById',
 			action: 'Get event type by ID',
-			description:
-				'Retrieve an event type by its ID alone, with its calendar and host profile',
+			description: 'Retrieve an event type by its ID alone, with its calendar and host profile',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/events/{eventId}',
@@ -423,8 +439,7 @@ export const eventTypeOperations: INodeProperties = {
 			name: 'Update Email Notifications',
 			value: 'updateNotifications',
 			action: 'Update event type email notifications',
-			description:
-				"Replace the emails an event type sends. Start from 'Get Email Notifications'.",
+			description: "Replace the emails an event type sends. Start from 'Get Email Notifications'.",
 			routing: operationRouting({
 				method: 'POST',
 				path: '/calendars/{calendarId}/events/{eventId}/email-notifications',
@@ -541,7 +556,11 @@ export const eventTypeFields: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				routing: {
-					send: { type: 'query', property: 'with[]', value: '={{ $value ? "smart_codes" : undefined }}' },
+					send: {
+						type: 'query',
+						property: 'with[]',
+						value: '={{ $value ? "smart_codes" : undefined }}',
+					},
 				},
 			},
 		],
@@ -571,7 +590,7 @@ export const eventTypeFields: INodeProperties[] = [
 	{
 		displayName: 'Minimum Notice',
 		name: 'minimumNotice',
-		description: 'How far ahead people must book. FluentBooking\'s default is 4 hours.',
+		description: "How far ahead people must book. FluentBooking's default is 4 hours.",
 		type: 'number',
 		typeOptions: { minValue: 0 },
 		default: 4,
@@ -619,7 +638,8 @@ export const eventTypeFields: INodeProperties[] = [
 	{
 		displayName: 'Booking Frequency Limits',
 		name: 'frequencyLimits',
-		description: 'The most bookings the event type takes per day, week or month. None turns the limit off.',
+		description:
+			'The most bookings the event type takes per day, week or month. None turns the limit off.',
 		type: 'fixedCollection',
 		typeOptions: { multipleValues: true },
 		placeholder: 'Add Limit',
@@ -685,7 +705,7 @@ export const eventTypeFields: INodeProperties[] = [
 		displayName: 'Lock Time Zone',
 		name: 'lockTimezone',
 		description:
-			'Show the booking page in this IANA time zone only, whatever the visitor\'s. Leave empty to let visitors choose.',
+			"Show the booking page in this IANA time zone only, whatever the visitor's. Leave empty to let visitors choose.",
 		type: 'string',
 		default: '',
 		placeholder: 'e.g. America/New_York',
@@ -718,15 +738,32 @@ export const eventTypeFields: INodeProperties[] = [
 	{
 		displayName: 'Kind',
 		name: 'eventKind',
-		description: 'What sort of meeting the event type books. Every kind but One-to-One requires FluentBooking Pro.',
+		description:
+			'What sort of meeting the event type books. Every kind but One-to-One requires FluentBooking Pro.',
 		type: 'options',
 		options: [
-			{ name: 'Collective', value: 'collective', description: 'All chosen hosts meet the attendee together' },
+			{
+				name: 'Collective',
+				value: 'collective',
+				description: 'All chosen hosts meet the attendee together',
+			},
 			{ name: 'Group', value: 'group', description: 'Several attendees book the same time' },
-			{ name: 'Group One-Off', value: 'group_event', description: 'A group meeting at one fixed time' },
-			{ name: 'One-Off', value: 'single_event', description: 'A one-to-one meeting offered only at chosen times' },
+			{
+				name: 'Group One-Off',
+				value: 'group_event',
+				description: 'A group meeting at one fixed time',
+			},
+			{
+				name: 'One-Off',
+				value: 'single_event',
+				description: 'A one-to-one meeting offered only at chosen times',
+			},
 			{ name: 'One-to-One', value: 'single', description: 'One host meets one attendee' },
-			{ name: 'Round Robin', value: 'round_robin', description: 'The meeting goes to one of the chosen hosts in turn' },
+			{
+				name: 'Round Robin',
+				value: 'round_robin',
+				description: 'The meeting goes to one of the chosen hosts in turn',
+			},
 		],
 		default: 'single',
 		displayOptions: { show: show(['create']) },
@@ -782,16 +819,21 @@ export const eventTypeFields: INodeProperties[] = [
 		displayOptions: { show: show([...withLocation, 'changeStatus']) },
 		routing: body('status'),
 	},
-	{
-		displayName: 'Description',
-		name: 'eventDescription',
-		description: 'Shown on the booking page. On Update, leaving it empty clears it.',
-		type: 'string',
-		typeOptions: { rows: 3 },
-		default: '',
-		displayOptions: { show: show(withLocation) },
-		routing: body('description'),
-	},
+	...optionalFields(
+		{ displayName: 'Additional Fields', name: 'additionalFields', show: show(withLocation) },
+		[
+			{
+				displayName: 'Description',
+				name: 'eventDescription',
+				description: 'Shown on the booking page. On Update, leaving it empty clears it.',
+				type: 'string',
+				typeOptions: { rows: 3 },
+				default: '',
+				displayOptions: { show: show(withLocation) },
+				routing: body('description'),
+			},
+		],
+	),
 	{
 		displayName: 'Location',
 		name: 'locationType',
@@ -801,15 +843,38 @@ export const eventTypeFields: INodeProperties[] = [
 		default: 'online_meeting',
 		displayOptions: { show: show(withLocation) },
 	},
-	{
-		displayName: 'Location Title',
-		name: 'locationTitle',
-		description:
-			"The name of the location shown to attendees, e.g. Zoom or Head Office. FluentBooking requires it for a 'Custom' location on Create and an 'In Person (Organizer Address)' location on Update.",
-		type: 'string',
-		default: '',
-		displayOptions: { show: show(withLocation) },
-	},
+	forVersion(
+		{
+			displayName: 'Location Title',
+			name: 'locationTitle',
+			description:
+				"The name of the location shown to attendees, e.g. Zoom or Head Office. FluentBooking requires it for a 'Custom' location on Create and an 'In Person (Organizer Address)' location on Update.",
+			type: 'string',
+			default: '',
+			displayOptions: { show: show(withLocation) },
+		},
+		[1],
+	),
+	// FluentBooking requires a title for a 'Custom' location on Create and an
+	// 'In Person (Organizer Address)' location on Update (2.6.0 validation rules).
+	...(
+		[
+			['create', 'custom'],
+			['update', 'in_person_organizer'],
+		] as const
+	).map(
+		([operation, locationType]): INodeProperties => ({
+			displayName: 'Location Title',
+			name: 'locationTitle',
+			description: 'The name of the location shown to attendees, e.g. Head Office',
+			type: 'string',
+			default: '',
+			required: true,
+			displayOptions: {
+				show: { ...show([operation]), locationType: [locationType], '@version': [2] },
+			},
+		}),
+	),
 	{
 		displayName: 'Meeting Link',
 		name: 'meetingLink',
@@ -930,34 +995,43 @@ export const eventTypeFields: INodeProperties[] = [
 	},
 
 	// Get Available Times
-	{
-		displayName: 'Time Zone',
-		name: 'timesTimezone',
-		description: 'The IANA time zone the times are listed in',
-		type: 'string',
-		default: 'UTC',
-		placeholder: 'e.g. America/New_York',
-		displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
-		routing: { send: { type: 'query', property: 'timezone' } },
-	},
-	{
-		displayName: 'From',
-		name: 'startDate',
-		description:
-			'List times from this date to the end of its month, in the time zone above. Leave empty for now.',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. 2026-12-14',
-		displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
-		routing: {
-			send: {
-				type: 'query',
-				property: 'start_date',
-				value:
-					'={{ $value ? (String($value).length === 10 ? $value + " 00:00:00" : $value) : undefined }}',
-			},
+	...optionalFields(
+		{
+			displayName: 'Options',
+			name: 'options',
+			show: show(['getAvailableTimes', 'getBookingPage']),
 		},
-	},
+		[
+			{
+				displayName: 'Time Zone',
+				name: 'timesTimezone',
+				description: 'The IANA time zone the times are listed in',
+				type: 'string',
+				default: 'UTC',
+				placeholder: 'e.g. America/New_York',
+				displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
+				routing: { send: { type: 'query', property: 'timezone' } },
+			},
+			{
+				displayName: 'From',
+				name: 'startDate',
+				description:
+					'List times from this date to the end of its month, in the time zone above. Leave empty for now.',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 2026-12-14',
+				displayOptions: { show: show(['getAvailableTimes', 'getBookingPage']) },
+				routing: {
+					send: {
+						type: 'query',
+						property: 'start_date',
+						value:
+							'={{ $value ? (String($value).length === 10 ? $value + " 00:00:00" : $value) : undefined }}',
+					},
+				},
+			},
+		],
+	),
 
 	...eventTypeProFields,
 

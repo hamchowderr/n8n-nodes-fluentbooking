@@ -1,6 +1,6 @@
 import type { INodeProperties } from 'n8n-workflow';
 import { jsonToBody } from '../../shared/fluentbooking';
-import { operationRouting } from '../../shared/routing';
+import { operationRouting, optionalFields } from '../../shared/routing';
 
 /**
  * Site-wide payment gateways (FluentBooking Pro): Stripe, PayPal and offline
@@ -84,7 +84,11 @@ export const paymentMethodOperations: INodeProperties = {
 			action: 'Get woo commerce products',
 			description:
 				'Requires FluentBooking Pro. Find published simple WooCommerce products, up to 100, for event types paid through WooCommerce.',
-			routing: operationRouting({ method: 'GET', path: '/integrations/options/woo-products', pro: true }),
+			routing: operationRouting({
+				method: 'GET',
+				path: '/integrations/options/woo-products',
+				pro: true,
+			}),
 		},
 		{
 			name: 'Update',
@@ -129,24 +133,27 @@ export const paymentMethodFields: INodeProperties[] = [
 		required: true,
 		displayOptions: { show: show(['update']) },
 	},
-	{
-		displayName: 'Search',
-		name: 'search',
-		description: 'Text to find in the product title; empty lists the first 100',
-		type: 'string',
-		default: '',
-		displayOptions: { show: show(['getWooProducts']) },
-		routing: { send: { type: 'query', property: 'search', value: '={{ $value || undefined }}' } },
-	},
-	{
-		displayName: 'Include Product ID',
-		name: 'includeId',
-		description: 'A product to add to the list even when the search leaves it out, such as the one already chosen',
-		type: 'number',
-		default: 0,
-		displayOptions: { show: show(['getWooProducts']) },
-		routing: {
-			send: { type: 'query', property: 'include_id', value: '={{ $value || undefined }}' },
+	...optionalFields({ displayName: 'Options', name: 'options', show: show(['getWooProducts']) }, [
+		{
+			displayName: 'Search',
+			name: 'search',
+			description: 'Text to find in the product title; empty lists the first 100',
+			type: 'string',
+			default: '',
+			displayOptions: { show: show(['getWooProducts']) },
+			routing: { send: { type: 'query', property: 'search', value: '={{ $value || undefined }}' } },
 		},
-	},
+		{
+			displayName: 'Include Product ID',
+			name: 'includeId',
+			description:
+				'A product to add to the list even when the search leaves it out, such as the one already chosen',
+			type: 'number',
+			default: 0,
+			displayOptions: { show: show(['getWooProducts']) },
+			routing: {
+				send: { type: 'query', property: 'include_id', value: '={{ $value || undefined }}' },
+			},
+		},
+	]),
 ];

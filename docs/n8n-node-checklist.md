@@ -49,7 +49,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | # | Requirement | Source | Check | FluentBooking |
 |---|---|---|---|---|
 | C1 | Declarative style for the action node. Programmatic only for triggers, non-REST APIs, heavy transforms or feature-based versioning, and the reason is written down. | choose-a-node-building-style, code-standards | review | ✅ ✅ action node declarative; trigger programmatic |
-| C2 | One third-party service per package; at most one action node plus one trigger node for that service. Not a duplicate of an existing node. Not a logic or flow-control node. | verification-guidelines | review | ✅ |
+| C2 | One third-party service per package; at most one action node plus one trigger node for that service. Not a duplicate of an existing node. Not a logic or flow-control node. | verification-guidelines | review | ✅ 0.4.0: one trigger node with polling and webhook modes (n8n review 2026-12-08) |
 | C3 | `displayName` in Title Case, no "Node" in it. Trigger display name ends in " Trigger". | node-ui-design, lint `trigger-node-conventions` | lint, review | ✅ |
 | C4 | `icon` set, `file:` protocol, file exists, square SVG (or 60×60 PNG). Light and dark variants, each readable on its background. No Font Awesome and no `defaults.color` (removed in n8n 3.0). | standard-parameters, node-ui-design, troubleshooting, lint `icon-validation`, `icon-prefer-themed-variants`, `icon-contrast` | lint, lint-warn | ✅ |
 | C5 | `subtitle` set from the main parameters, e.g. `={{$parameter["operation"] + ": " + $parameter["resource"]}}`. | node-ui-design, lint `require-node-description-fields` | lint | ✅ |

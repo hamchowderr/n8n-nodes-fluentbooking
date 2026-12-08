@@ -389,3 +389,74 @@ export function parameterToBody(name: string, property: string): PreSendAction {
 		};
 	};
 }
+
+/** Adds `'@version'` to a property's `displayOptions.show`. */
+export function forVersion(property: INodeProperties, versions: number[]): INodeProperties {
+	return {
+		...property,
+		displayOptions: {
+			...property.displayOptions,
+			show: { ...property.displayOptions?.show, '@version': versions },
+		},
+	};
+}
+
+/**
+ * Optional fields grouped in a collection (n8n review, node version 2).
+ * Version 1 keeps `fields` at the top level, so saved workflows keep their
+ * values; from version 2 they are options of the collection, which keeps
+ * each field's routing. `existing` is a collection the operation already
+ * had: version 1 keeps it as it was, version 2 adds the fields to it.
+ */
+export function optionalFields(
+	collection: { displayName: string; name: string; show: NonNullable<IDisplayOptions['show']> },
+	fields: INodeProperties[],
+	existing?: INodeProperties,
+): INodeProperties[] {
+	const options = [
+		...((existing?.options as INodeProperties[] | undefined) ?? []),
+		...fields.map(({ displayOptions, ...field }) => {
+			// A field shown for fewer operations than the collection keeps that limit.
+			const operations = displayOptions?.show?.operation;
+			const narrower =
+				operations && JSON.stringify(operations) !== JSON.stringify(collection.show.operation);
+			return narrower
+				? { ...field, displayOptions: { show: { '/operation': operations } } }
+				: field;
+		}),
+	].sort((a, b) => a.displayName.localeCompare(b.displayName));
+	const placeholder =
+		collection.displayName === 'Filters'
+			? 'Add Filter'
+			: collection.displayName === 'Options'
+				? 'Add Option'
+				: 'Add Field';
+	return [
+		...fields.map((field) => forVersion(field, [1])),
+		...(existing ? [forVersion(existing, [1])] : []),
+		{
+			displayName: collection.displayName,
+			name: collection.name,
+			type: 'collection',
+			placeholder,
+			default: {},
+			displayOptions: { show: { ...collection.show, '@version': [2] } },
+			options,
+		},
+	];
+}
+
+/**
+ * Reads an optional field that version 1 has at the top level and version 2
+ * keeps in the collection `collection`.
+ */
+export function versionedParameter(
+	this: IExecuteSingleFunctions,
+	name: string,
+	collection: string,
+	fallback: unknown,
+): unknown {
+	if (this.getNode().typeVersion < 2) return this.getNodeParameter(name, fallback);
+	const values = this.getNodeParameter(collection, {}) as IDataObject;
+	return values[name] ?? fallback;
+}

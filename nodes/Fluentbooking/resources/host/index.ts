@@ -1,6 +1,6 @@
 import type { INodeProperties } from 'n8n-workflow';
 import { jsonToBody } from '../../shared/fluentbooking';
-import { operationRouting } from '../../shared/routing';
+import { operationRouting, optionalFields } from '../../shared/routing';
 
 const show = (operation: string[]) => ({ resource: ['host'], operation });
 const integration = '/integrations/{hostId}';
@@ -36,8 +36,12 @@ export const hostOperations: INodeProperties = {
 			name: 'Disconnect Zoom',
 			value: 'disconnectZoom',
 			action: 'Disconnect zoom for host',
-			description: "Requires FluentBooking Pro. Remove a Zoom connection, by its connection ID.",
-			routing: operationRouting({ method: 'POST', path: '/integrations/zoom/disconnect', pro: true }),
+			description: 'Requires FluentBooking Pro. Remove a Zoom connection, by its connection ID.',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/integrations/zoom/disconnect',
+				pro: true,
+			}),
 		},
 		{
 			name: 'Get Integration Settings',
@@ -72,7 +76,11 @@ export const hostOperations: INodeProperties = {
 			value: 'getOthers',
 			action: 'Get other hosts',
 			description: "List the hosts with a calendar, other than the credential's user",
-			routing: operationRouting({ method: 'GET', path: '/admin/other-hosts', rootProperty: 'hosts' }),
+			routing: operationRouting({
+				method: 'GET',
+				path: '/admin/other-hosts',
+				rootProperty: 'hosts',
+			}),
 		},
 		{
 			name: 'Get Zoom Users',
@@ -80,7 +88,11 @@ export const hostOperations: INodeProperties = {
 			action: 'Get zoom users',
 			description:
 				'Requires FluentBooking Pro. List the hosts with a connected Zoom account, and whether the current user has one.',
-			routing: operationRouting({ method: 'GET', path: '/integrations/zoom/connected-users', pro: true }),
+			routing: operationRouting({
+				method: 'GET',
+				path: '/integrations/zoom/connected-users',
+				pro: true,
+			}),
 		},
 		{
 			name: 'Search Users',
@@ -112,15 +124,26 @@ export const hostOperations: INodeProperties = {
 };
 
 export const hostFields: INodeProperties[] = [
-	{
-		displayName: 'Search',
-		name: 'search',
-		description: 'Text to find in the name, username or email; empty lists the first 50',
-		type: 'string',
-		default: '',
-		displayOptions: { show: { resource: ['host'], operation: ['searchUsers'] } },
-		routing: { send: { type: 'query', property: 'search', value: '={{ $value || undefined }}' } },
-	},
+	...optionalFields(
+		{
+			displayName: 'Filters',
+			name: 'filters',
+			show: { resource: ['host'], operation: ['searchUsers'] },
+		},
+		[
+			{
+				displayName: 'Search',
+				name: 'search',
+				description: 'Text to find in the name, username or email; empty lists the first 50',
+				type: 'string',
+				default: '',
+				displayOptions: { show: { resource: ['host'], operation: ['searchUsers'] } },
+				routing: {
+					send: { type: 'query', property: 'search', value: '={{ $value || undefined }}' },
+				},
+			},
+		],
+	),
 	{
 		displayName: 'Host ID',
 		name: 'hostId',
@@ -142,7 +165,9 @@ export const hostFields: INodeProperties[] = [
 		displayOptions: { show: show(['connectZoom']) },
 		routing: { send: { type: 'body', property: 'user_id' } },
 	},
-	...(['disconnectIntegration', 'getIntegrationSettings', 'updateIntegrationSettings'] as const).map(
+	...(
+		['disconnectIntegration', 'getIntegrationSettings', 'updateIntegrationSettings'] as const
+	).map(
 		(operation): INodeProperties => ({
 			displayName: 'Integration Key',
 			name: 'settingsKey',
