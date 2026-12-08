@@ -197,7 +197,7 @@ export const settingOperations: INodeProperties = {
 			value: 'updateAddons',
 			action: 'Update add on settings',
 			description:
-				'Requires FluentBooking Pro. Save the add-on (frontend portal) settings, given as JSON.',
+				'Requires FluentBooking Pro. Save the add-on settings (frontend portal, coupons), given as JSON. Add-ons left out keep their settings.',
 			routing: operationRouting({
 				method: 'POST',
 				path: '/settings/addons-settings',

@@ -248,6 +248,12 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['setting', 'getSpamProtection', 'GET', '/settings/spam-protection'],
 		['setting', 'updateSpamProtection', 'POST', '/settings/spam-protection'],
 		['setting', 'verifySpamProtectionKeys', 'POST', '/settings/spam-protection/verify-keys'],
+		['coupon', 'getAll', 'GET', '/coupons'],
+		['coupon', 'create', 'POST', '/coupons'],
+		['coupon', 'get', 'GET', '/coupons/{couponId}'],
+		['coupon', 'update', 'PUT', '/coupons/{couponId}'],
+		['coupon', 'delete', 'DELETE', '/coupons/{couponId}'],
+		['coupon', 'getForEventType', 'GET', '/coupons/event/{eventId}'],
 	])('%s.%s is %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -299,6 +305,15 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['setting', 'updateTeamMember', 'permissions', 'permissions'],
 		['setting', 'verifySpamProtectionKeys', 'captchaProvider', 'provider'],
 		['setting', 'verifySpamProtectionKeys', 'captchaToken', 'token'],
+		['coupon', 'create', 'couponCode', 'coupon.coupon_code'],
+		['coupon', 'create', 'title', 'coupon.title'],
+		['coupon', 'create', 'discount', 'coupon.discount'],
+		['coupon', 'update', 'discountType', 'coupon.discount_type'],
+		['coupon', 'create', 'allowedEventIds', 'coupon.allowed_event_ids'],
+		['coupon', 'create', 'endDate', 'coupon.end_date'],
+		['coupon', 'create', 'failedMessage', 'coupon.failed_message'],
+		['coupon', 'update', 'usageCount', 'coupon.usage_count'],
+		['coupon', 'update', 'stackable', 'coupon.stackable'],
 	])('%s.%s sends %s as %s', (resource, operation, name, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'body', property });
 	});

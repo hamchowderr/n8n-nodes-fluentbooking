@@ -215,3 +215,18 @@ All under `/calendars/{id}/integrations/`. Connections belong to the calendar's 
 | Get / Update Spam Protection | `GET/POST /settings/spam-protection` | `settings{enabled, provider recaptcha/turnstile, skip_logged_in, providers{recaptcha{version, v3_site_key, v3_secret_key, v3_score_threshold, v2_site_key, v2_secret_key}, turnstile{site_key, secret_key}}}`; keys left out keep stored values; enabling needs the provider's keys (422). Update answers `{message, settings}`. |
 | Verify Spam Protection Keys | `POST /settings/spam-protection/verify-keys` | `provider`, `settings` (keys), `token` (a widget response token). 422 with the provider's message. |
 | Get / Activate / Deactivate License | `GET/POST/DELETE /settings/license` | `license_key` on POST. Status `unregistered` on the lab; a fake key answers "License not found"; Deactivate without a key answers "license_key, site_url and item_id is required". Activation uses a seat unless the host is a test domain. |
+
+### Coupons (verified live on the Pro lab, 2026-12-08)
+
+The routes exist only while the Coupon add-on is on: `POST /settings/addons-settings` with `settings.coupon.enabled = yes` (Setting: Update Add-on Settings); otherwise 404 `rest_no_route`. Turned on on the Pro lab 2026-12-08.
+
+| Operation | Route | Notes |
+|---|---|---|
+| Get Many | `GET /coupons` | Paginated (`page`, `per_page`), newest first; root `coupons` (formatted: `id`, `coupon_code`, …), `total_coupons`. `with[]=event_lists` adds event options. |
+| Get | `GET /coupons/{id}` | Root `coupon` (formatted). Unknown ID: "No query results for model". |
+| Create | `POST /coupons` | Body `coupon{coupon_code (unique), title, discount ≥ 1, discount_type percentage/fixed, min_purchase_amount, max_discount_amount, total_limit, per_user_limit (ints), start_date, end_date ("YYYY-MM-DD HH:mm"), stackable yes/no, status active/inactive/scheduled/expired, internal_note, allowed_event_ids[], usage_count, failed_message{invalid, expired, stackable, min_purchase, limit_reached}}`. Answers the raw model (`key`, `value{…}`), not the formatted coupon. |
+| Update | `PUT /coupons/{id}` | Same body; the whole `value` is rebuilt, so fields left out reset (usage_count to 0, failed_message to empty). Raw model. |
+| Delete | `DELETE /coupons/{id}` | |
+| Get Codes for Event Type | `GET /coupons/event/{event_id}` | `coupon_codes[]` that the event accepts (no `allowed_event_ids` or including it); `search` limits to 50. |
+
+Fixture: coupon 9 `LAB10` (10%, event 1, ends 2027-12-31) is permanent.
