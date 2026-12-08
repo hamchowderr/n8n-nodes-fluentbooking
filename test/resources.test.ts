@@ -200,6 +200,15 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['bookingNote', 'update', 'PUT', '/schedules/{bookingId}/notes/{noteId}'],
 		['bookingNote', 'delete', 'DELETE', '/schedules/{bookingId}/notes/{noteId}'],
 		['booking', 'updateTransaction', 'PUT', '/schedules/{bookingId}/transactions/{transactionId}'],
+		['eventType', 'setHosts', 'POST', '/calendars/{calendarId}/events/{eventId}/assignments'],
+		['eventType', 'setAdvancedSettings', 'POST', '/calendars/{calendarId}/events/{eventId}/advanced-settings'],
+		['eventType', 'setRecurrence', 'POST', '/calendars/{calendarId}/events/{eventId}/recurring-settings'],
+		['eventType', 'getOneOffTimes', 'GET', '/calendars/{calendarId}/events/{eventId}/event-available-slots'],
+		['eventType', 'setOneOffTimes', 'POST', '/calendars/{calendarId}/events/{eventId}/event-availability'],
+		['eventType', 'updatePaymentSettings', 'POST', '/calendars/{calendarId}/events/{eventId}/payment-settings'],
+		['eventType', 'getSmsNotifications', 'GET', '/calendars/{calendarId}/events/{eventId}/sms-notifications'],
+		['eventType', 'updateSmsNotifications', 'POST', '/calendars/{calendarId}/events/{eventId}/sms-notifications'],
+		['eventType', 'copySmsNotifications', 'POST', '/calendars/{calendarId}/events/{eventId}/sms-notifications/clone'],
 	])('%s.%s is %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -212,6 +221,16 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['booking', 'updateTransaction', 'transactionStatus', 'status'],
 		['booking', 'updateTransaction', 'vendorChargeId', 'vendor_charge_id'],
 		['booking', 'updateTransaction', 'transactionMeta', 'meta'],
+		['eventType', 'setHosts', 'teamMembers', 'team_members'],
+		['eventType', 'setHosts', 'organizerId', 'organizer_id'],
+		['eventType', 'setRecurrence', 'recurringEnabled', 'recurring_config.enabled'],
+		['eventType', 'setRecurrence', 'recurringFrequency', 'recurring_config.frequency'],
+		['eventType', 'setRecurrence', 'recurringInterval', 'recurring_config.interval'],
+		['eventType', 'setRecurrence', 'recurringMaxCount', 'recurring_config.max_count'],
+		['eventType', 'setRecurrence', 'recurringFixedCount', 'recurring_config.is_count_fixed'],
+		['eventType', 'setOneOffTimes', 'oneOffTimes', 'available_times'],
+		['eventType', 'setOneOffTimes', 'reserveTime', 'reserve_time'],
+		['eventType', 'copySmsNotifications', 'fromEventId', 'from_event_id'],
 	])('%s.%s sends %s as %s', (resource, operation, name, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'body', property });
 	});
