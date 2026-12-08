@@ -225,6 +225,20 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['calendarConnection', 'disconnectZoom', 'POST', '/calendars/{calendarId}/integrations/zoom-connection/disconnect'],
 		['calendarConnection', 'getIntegrationFeed', 'GET', '/calendars/{calendarId}/integrations/general_integration_feed'],
 		['calendarConnection', 'disconnectIntegrationFeed', 'POST', '/calendars/{calendarId}/integrations/general_integration_feed/disconnect'],
+		['paymentMethod', 'getAll', 'GET', '/integrations/settings/payment-methods/all'],
+		['paymentMethod', 'get', 'GET', '/integrations/settings/payment-methods'],
+		['paymentMethod', 'getConnectInfo', 'GET', '/integrations/settings/payment-methods/connect/info'],
+		['paymentMethod', 'getCurrencies', 'GET', '/integrations/settings/payment-methods/currencies'],
+		['paymentMethod', 'update', 'POST', '/integrations/settings/payment-methods'],
+		['paymentMethod', 'disconnect', 'POST', '/integrations/settings/payment-methods/disconnect'],
+		['paymentMethod', 'getWooProducts', 'GET', '/integrations/options/woo-products'],
+		['host', 'getIntegrationSettings', 'GET', '/integrations/{hostId}/settings'],
+		['host', 'updateIntegrationSettings', 'POST', '/integrations/{hostId}/settings'],
+		['host', 'disconnectIntegration', 'POST', '/integrations/{hostId}/disconnect'],
+		['host', 'getIntegrationsMenu', 'GET', '/integrations/menu'],
+		['host', 'getZoomUsers', 'GET', '/integrations/zoom/connected-users'],
+		['host', 'connectZoom', 'POST', '/integrations/zoom/save-user-account'],
+		['host', 'disconnectZoom', 'POST', '/integrations/zoom/disconnect'],
 	])('%s.%s is %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -261,6 +275,16 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['calendarConnection', 'connectZoom', 'zoomClientId', 'zoom_credentials.client_id'],
 		['calendarConnection', 'connectZoom', 'zoomClientSecret', 'zoom_credentials.client_secret'],
 		['calendarConnection', 'disconnectIntegrationFeed', 'settingsKey', 'settings_key'],
+		['paymentMethod', 'update', 'method', 'method'],
+		['paymentMethod', 'disconnect', 'method', 'method'],
+		['paymentMethod', 'disconnect', 'mode', 'mode'],
+		['host', 'updateIntegrationSettings', 'settingsKey', 'settings_key'],
+		['host', 'disconnectIntegration', 'settingsKey', 'settings_key'],
+		['host', 'connectZoom', 'hostId', 'user_id'],
+		['host', 'connectZoom', 'zoomAccountId', 'zoom_credentials.account_id'],
+		['host', 'connectZoom', 'zoomClientId', 'zoom_credentials.client_id'],
+		['host', 'connectZoom', 'zoomClientSecret', 'zoom_credentials.client_secret'],
+		['host', 'disconnectZoom', 'zoomConnectionId', 'connected_id'],
 	])('%s.%s sends %s as %s', (resource, operation, name, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'body', property });
 	});
@@ -270,6 +294,16 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 			type: 'query',
 			property: 'settings_key',
 		});
+	});
+
+	it.each([
+		['paymentMethod', 'get', 'method', 'method'],
+		['paymentMethod', 'getConnectInfo', 'method', 'method'],
+		['paymentMethod', 'getWooProducts', 'search', 'search'],
+		['paymentMethod', 'getWooProducts', 'includeId', 'include_id'],
+		['host', 'getIntegrationSettings', 'settingsKey', 'settings_key'],
+	])('%s.%s sends %s as the %s query parameter', (resource, operation, name, property) => {
+		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'query', property });
 	});
 
 	it('does not send the connection ID by itself on Set Booking Calendar', () => {
