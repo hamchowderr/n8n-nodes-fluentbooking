@@ -151,3 +151,16 @@ Source: `fluent-booking-pro` 2.6.0 (Chowderr's licence, 2026-12-08): `app/Http/R
 | Set One-Off Times | `POST .../event-availability` | `available_times` {date: [HH:MM]}, `reserve_time`. 422 once the event has pending/scheduled/completed bookings; group events take one time. `reserve_time` creates `reserved` bookings. |
 | Update Payment Settings | `POST .../payment-settings` | `settings` object as Get returns it; `enabled` yes/no, `driver` native/woo; native needs an enabled method and valid amounts. Gateways not configured are switched off. |
 | Get / Update / Copy SMS Notifications | `GET/POST .../sms-notifications`, `POST .../sms-notifications/clone` | Twilio texts keyed by name: `title`, `enabled`, `is_host`, `sms` {value, unit, body, number, reciever, send_to}. `with[]=smart_codes` on Get. Copy takes `from_event_id`. |
+
+### Event type webhooks (verified live on dev.otakusolutions.io, Pro 2.6.0, 2026-12-08)
+
+| Operation | Route | Notes |
+|---|---|---|
+| Get Many | `GET /calendars/{id}/events/{event_id}/webhooks` | Root `feeds`: `[{id, settings}]`. Also returns `event_triggers` and `smart_codes`. |
+| Create / Update | `POST .../webhooks` | Body `{webhook: {id, settings}}`; `id` 0 creates. Answers `{message, id}`. `settings`: `name`, `request_url`, `event_triggers[]`, `enabled`, `request_method` (GET/POST/PUT/PATCH/DELETE), `request_format` (JSON/FORM), `request_body` (all_data/selected_fields), `fields[{key,value}]`, `with_header` (yup/nop), `request_headers[{key,value}]`. Stored as sent, so every key is sent. |
+| Copy | `POST .../webhooks/clone` | `from_event_id`. Answers only `message`. |
+| Delete | `DELETE .../webhooks/{webhook_id}` | |
+
+Triggers: `after_booking_scheduled` (Booking Confirmed), `booking_schedule_cancelled`, `booking_schedule_completed`, `after_booking_rescheduled`, `booking_schedule_rejected`. Delivery runs through Action Scheduler, so it arrives after the queue runs. Internal URLs are refused.
+
+Pro lab fixtures (permanent): calendar 1 (prolab-admin) with event types 1 "Pro Lab Consult" (30 min) and 2 "Pro Lab Strategy Call" (60 min); webhook feed 2 on event 1 (disabled). Python's default user agent is blocked by Cloudflare on the lab: send a User-Agent.

@@ -209,6 +209,11 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['eventType', 'getSmsNotifications', 'GET', '/calendars/{calendarId}/events/{eventId}/sms-notifications'],
 		['eventType', 'updateSmsNotifications', 'POST', '/calendars/{calendarId}/events/{eventId}/sms-notifications'],
 		['eventType', 'copySmsNotifications', 'POST', '/calendars/{calendarId}/events/{eventId}/sms-notifications/clone'],
+		['eventTypeWebhook', 'getAll', 'GET', '/calendars/{calendarId}/events/{eventId}/webhooks'],
+		['eventTypeWebhook', 'create', 'POST', '/calendars/{calendarId}/events/{eventId}/webhooks'],
+		['eventTypeWebhook', 'update', 'POST', '/calendars/{calendarId}/events/{eventId}/webhooks'],
+		['eventTypeWebhook', 'copy', 'POST', '/calendars/{calendarId}/events/{eventId}/webhooks/clone'],
+		['eventTypeWebhook', 'delete', 'DELETE', '/calendars/{calendarId}/events/{eventId}/webhooks/{webhookId}'],
 	])('%s.%s is %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -231,6 +236,7 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['eventType', 'setOneOffTimes', 'oneOffTimes', 'available_times'],
 		['eventType', 'setOneOffTimes', 'reserveTime', 'reserve_time'],
 		['eventType', 'copySmsNotifications', 'fromEventId', 'from_event_id'],
+		['eventTypeWebhook', 'copy', 'fromEventId', 'from_event_id'],
 	])('%s.%s sends %s as %s', (resource, operation, name, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'body', property });
 	});
