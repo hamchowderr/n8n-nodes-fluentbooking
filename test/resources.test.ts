@@ -239,6 +239,15 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['host', 'getZoomUsers', 'GET', '/integrations/zoom/connected-users'],
 		['host', 'connectZoom', 'POST', '/integrations/zoom/save-user-account'],
 		['host', 'disconnectZoom', 'POST', '/integrations/zoom/disconnect'],
+		['setting', 'getLicense', 'GET', '/settings/license'],
+		['setting', 'activateLicense', 'POST', '/settings/license'],
+		['setting', 'deactivateLicense', 'DELETE', '/settings/license'],
+		['setting', 'getTeamMembers', 'GET', '/settings/team'],
+		['setting', 'updateTeamMember', 'POST', '/settings/team'],
+		['setting', 'removeTeamMember', 'DELETE', '/settings/team/{userId}'],
+		['setting', 'getSpamProtection', 'GET', '/settings/spam-protection'],
+		['setting', 'updateSpamProtection', 'POST', '/settings/spam-protection'],
+		['setting', 'verifySpamProtectionKeys', 'POST', '/settings/spam-protection/verify-keys'],
 	])('%s.%s is %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -285,6 +294,11 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['host', 'connectZoom', 'zoomClientId', 'zoom_credentials.client_id'],
 		['host', 'connectZoom', 'zoomClientSecret', 'zoom_credentials.client_secret'],
 		['host', 'disconnectZoom', 'zoomConnectionId', 'connected_id'],
+		['setting', 'activateLicense', 'licenseKey', 'license_key'],
+		['setting', 'updateTeamMember', 'userId', 'user_id'],
+		['setting', 'updateTeamMember', 'permissions', 'permissions'],
+		['setting', 'verifySpamProtectionKeys', 'captchaProvider', 'provider'],
+		['setting', 'verifySpamProtectionKeys', 'captchaToken', 'token'],
 	])('%s.%s sends %s as %s', (resource, operation, name, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'body', property });
 	});
