@@ -320,6 +320,19 @@ export const bookingOperations: INodeProperties = {
 				"Set the FluentCRM tags of a booking's attendee: tags left out are removed. Needs FluentCRM.",
 			routing: operationRouting({ method: 'POST', path: '/schedules/{bookingId}/crm-contact/tags' }),
 		},
+		{
+			name: 'Update Transaction',
+			value: 'updateTransaction',
+			action: 'Update booking transaction',
+			description:
+				"Requires FluentBooking Pro. Set a payment transaction's status, charge ID and notes. Fields left empty are cleared.",
+			routing: operationRouting({
+				method: 'PUT',
+				path: '/schedules/{bookingId}/transactions/{transactionId}',
+				pro: true,
+				rootProperty: 'transaction',
+			}),
+		},
 	],
 	default: 'getAll',
 };
@@ -342,6 +355,7 @@ export const bookingFields: INodeProperties[] = [
 				'update',
 				'updateCrmLists',
 				'updateCrmTags',
+				'updateTransaction',
 			]),
 		},
 	},
@@ -810,4 +824,70 @@ export const bookingFields: INodeProperties[] = [
 	},
 
 	...outputFields(show(['create', 'get', 'getAll', 'getGroupAttendees']), 'id', BOOKING_ALL_FIELDS),
+	// Update Transaction
+	{
+		displayName: 'Transaction ID',
+		name: 'transactionId',
+		description: "The payment transaction's ID, from the booking's payment order in 'Get Details'",
+		type: 'number',
+		default: 0,
+		required: true,
+		displayOptions: { show: show(['updateTransaction']) },
+	},
+	{
+		displayName: 'Payment Status',
+		name: 'transactionStatus',
+		type: 'options',
+		options: [
+			{ name: 'Failed', value: 'failed' },
+			{ name: 'Paid', value: 'paid' },
+			{ name: 'Pending', value: 'pending' },
+			{ name: 'Refunded', value: 'refunded' },
+		],
+		default: 'paid',
+		description: 'The status to set. A change runs FluentBooking\'s payment status actions.',
+		displayOptions: { show: show(['updateTransaction']) },
+		routing: body('status'),
+	},
+	{
+		displayName: 'Charge ID',
+		name: 'vendorChargeId',
+		description:
+			"The payment provider's charge or payment ID. Empty clears it, so copy the current value from 'Get Details' to keep it.",
+		type: 'string',
+		default: '',
+		displayOptions: { show: show(['updateTransaction']) },
+		routing: body('vendor_charge_id'),
+	},
+	{
+		displayName: 'Transaction Notes',
+		name: 'transactionMeta',
+		description:
+			'Notes kept on the transaction. FluentBooking replaces them all, so any left out are cleared.',
+		type: 'collection',
+		placeholder: 'Add Note',
+		default: {},
+		displayOptions: { show: show(['updateTransaction']) },
+		options: [
+			{
+				displayName: 'Billing Address',
+				name: 'billing_address',
+				type: 'string',
+				default: '',
+			},
+			{
+				displayName: 'Payment Note',
+				name: 'payment_note',
+				type: 'string',
+				default: '',
+			},
+			{
+				displayName: 'Shipping Address',
+				name: 'shipping_address',
+				type: 'string',
+				default: '',
+			},
+		],
+		routing: body('meta'),
+	},
 ];

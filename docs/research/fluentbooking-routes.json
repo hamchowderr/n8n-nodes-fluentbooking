@@ -433,5 +433,295 @@
   "m": "POST",
   "p": "/calendars/{id}/events/{event_id}/integrations/{integration_id}/crm-taxonomy",
   "pro": false
+ },
+ {
+  "m": "GET",
+  "p": "/settings/team",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/settings/spam-protection",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/settings/spam-protection",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/settings/spam-protection/verify-keys",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/settings/team",
+  "pro": true
+ },
+ {
+  "m": "DELETE",
+  "p": "/settings/team/{id}",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/settings/license",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/settings/license",
+  "pro": true
+ },
+ {
+  "m": "DELETE",
+  "p": "/settings/license",
+  "pro": true
+ },
+ {
+  "m": "PUT",
+  "p": "/schedules/{id}/transactions/{transaction_id}",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/schedules/{id}/notes",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/schedules/{id}/notes",
+  "pro": true
+ },
+ {
+  "m": "PUT",
+  "p": "/schedules/{id}/notes/{note_id}",
+  "pro": true
+ },
+ {
+  "m": "DELETE",
+  "p": "/schedules/{id}/notes/{note_id}",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/integrations/remote-calendars",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/remote-calendars/patch-conflicts",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/remote-calendars/patch-settings",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/remote-calendars/sync-settings",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/remote-calendars/disconnect-calendar",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/remote-calendars/cal-dav-auth",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/integrations/zoom-connection",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/zoom-connection/add",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/zoom-connection/disconnect",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/assignments",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/advanced-settings",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/recurring-settings",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/sms-notifications",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/sms-notifications",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/sms-notifications/clone",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/webhooks",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/webhooks",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/webhooks/clone",
+  "pro": true
+ },
+ {
+  "m": "DELETE",
+  "p": "/calendars/{id}/events/{event_id}/webhooks/{webhook_id}",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/payment-settings",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/integrations/general_integration_feed",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/integrations/general_integration_feed/disconnect",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/{host_id}/settings",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/integrations/{host_id}/settings",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/integrations/{host_id}/disconnect",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/menu",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/zoom/connected-users",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/integrations/zoom/save-user-account",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/integrations/zoom/disconnect",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/settings/payment-methods/all",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/settings/payment-methods",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/settings/payment-methods/connect/info",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/settings/payment-methods/currencies",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/integrations/options/woo-products",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/integrations/settings/payment-methods",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/integrations/settings/payment-methods/disconnect",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/coupons",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/coupons",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/coupons/{id}",
+  "pro": true
+ },
+ {
+  "m": "PUT",
+  "p": "/coupons/{id}",
+  "pro": true
+ },
+ {
+  "m": "DELETE",
+  "p": "/coupons/{id}",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/coupons/event/{eventId}",
+  "pro": true
+ },
+ {
+  "m": "GET",
+  "p": "/calendars/{id}/events/{event_id}/event-available-slots",
+  "pro": true
+ },
+ {
+  "m": "POST",
+  "p": "/calendars/{id}/events/{event_id}/event-availability",
+  "pro": true
  }
 ]

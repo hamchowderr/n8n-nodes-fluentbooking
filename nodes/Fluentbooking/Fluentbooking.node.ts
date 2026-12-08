@@ -5,6 +5,7 @@ import {
 	availabilityScheduleOperations,
 } from './resources/availabilitySchedule';
 import { bookingFields, bookingOperations } from './resources/booking';
+import { bookingNoteFields, bookingNoteOperations } from './resources/bookingNote';
 import { calendarFields, calendarOperations } from './resources/calendar';
 import { eventTypeFields, eventTypeOperations } from './resources/eventType';
 import {
@@ -53,6 +54,7 @@ export class Fluentbooking implements INodeType {
 				options: [
 					{ name: 'Availability Schedule', value: 'availabilitySchedule' },
 					{ name: 'Booking', value: 'booking' },
+					{ name: 'Booking Note', value: 'bookingNote' },
 					{ name: 'Calendar', value: 'calendar' },
 					{ name: 'Event Type', value: 'eventType' },
 					{ name: 'Event Type Integration', value: 'eventTypeIntegration' },
@@ -66,6 +68,8 @@ export class Fluentbooking implements INodeType {
 			...availabilityScheduleFields,
 			bookingOperations,
 			...bookingFields,
+			bookingNoteOperations,
+			...bookingNoteFields,
 			calendarOperations,
 			...calendarFields,
 			eventTypeOperations,
