@@ -187,3 +187,20 @@ All under `/calendars/{id}/integrations/`. Connections belong to the calendar's 
 | Connect Zoom | `POST zoom-connection/add` | `zoom_credentials{account_id, client_id, client_secret}`; validated against Zoom; one per user. |
 | Disconnect Zoom | `POST zoom-connection/disconnect` | 422 "Zoom credentials not found" when none. |
 | Get / Disconnect Integration Feed | `GET general_integration_feed?settings_key=`, `POST general_integration_feed/disconnect` | Filters per `settings_key`; Pro 2.6.0 registers none, so Get answers 422 "Driver missing!" and Disconnect always says it disconnected. |
+
+### Payment methods, host integrations, Zoom users (verified live on the Pro lab, 2026-12-08)
+
+| Operation | Route | Notes |
+|---|---|---|
+| Payment Method: Get Many | `GET /integrations/settings/payment-methods/all` | `gateways`; null while the Payments module is off. |
+| Payment Method: Get | `GET /integrations/settings/payment-methods?method=` | stripe, paypal, offline. `fields` (screen definition) and `settings` (secrets redacted for non-admins). |
+| Payment Method: Get Connect Info | `GET .../connect/info?method=` | Stripe: `{success, data.connect_config}` with test/live Connect links. |
+| Payment Method: Get Currencies | `GET .../currencies` | `data[{label, value}]`. |
+| Payment Method: Update | `POST /integrations/settings/payment-methods` | `method`, `settings` (merged into stored, unknown keys dropped). Answers `{success, data}` where **data is the settings before the change** (stale `getSettings()` after `update_option`): seen with offline, 2026-12-08. Vendor report candidate. Admin only. |
+| Payment Method: Disconnect Account | `POST .../disconnect` | `method`, `mode` test/live; only Stripe acts ("Stripe mode is not active" 422 when not connected); PayPal echoes `{mode}`. Admin only. |
+| Payment Method: Get WooCommerce Products | `GET /integrations/options/woo-products` | `search`, `include_id`; 422 "WooCommerce is not installed". |
+| Host: Get / Update / Disconnect Integration | `GET/POST /integrations/{host_id}/settings`, `POST .../disconnect` | `settings_key` (menu key, google_calendar). No handler is registered in Pro 2.6.0 and the filters pass the host ID as the value, so Get answers `settings: "1"`, `field_settings: "1"` (the host ID). Vendor report candidate. |
+| Host: Get Integrations Menu | `GET /integrations/menu` | `menu_items` keyed by integration. |
+| Host: Get Zoom Users | `GET /integrations/zoom/connected-users` | `zoom_users[{id, owner, zoom_email, zoom_account_id}]`, `is_current_user_configured`, `form_fields`. |
+| Host: Connect Zoom | `POST /integrations/zoom/save-user-account` | `user_id`, `zoom_credentials{account_id, client_id, client_secret}`; checked against Zoom. |
+| Host: Disconnect Zoom | `POST /integrations/zoom/disconnect` | `connected_id`; 422 "Zoom credentials not found". |

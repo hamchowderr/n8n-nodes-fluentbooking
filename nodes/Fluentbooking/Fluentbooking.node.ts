@@ -18,6 +18,7 @@ import {
 } from './resources/eventTypeIntegration';
 import { eventTypeWebhookFields, eventTypeWebhookOperations } from './resources/eventTypeWebhook';
 import { hostFields, hostOperations } from './resources/host';
+import { paymentMethodFields, paymentMethodOperations } from './resources/paymentMethod';
 import { reportFields, reportOperations } from './resources/report';
 import { settingFields, settingOperations } from './resources/setting';
 
@@ -66,6 +67,7 @@ export class Fluentbooking implements INodeType {
 					{ name: 'Event Type Integration', value: 'eventTypeIntegration' },
 					{ name: 'Event Type Webhook', value: 'eventTypeWebhook' },
 					{ name: 'Host', value: 'host' },
+					{ name: 'Payment Method', value: 'paymentMethod' },
 					{ name: 'Report', value: 'report' },
 					{ name: 'Setting', value: 'setting' },
 				],
@@ -89,6 +91,8 @@ export class Fluentbooking implements INodeType {
 			...eventTypeWebhookFields,
 			hostOperations,
 			...hostFields,
+			paymentMethodOperations,
+			...paymentMethodFields,
 			reportOperations,
 			...reportFields,
 			settingOperations,
