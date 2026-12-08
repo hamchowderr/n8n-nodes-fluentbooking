@@ -125,3 +125,17 @@ Items 1–4 are documentation mismatches to report on the wordpress.org FluentBo
 
 - Pro webhook trigger, after a Pro site exists.
 - Recheck §5 on the next FluentBooking release.
+
+## 10. Pro routes (FluentBooking Pro 2.6.0)
+
+Source: `fluent-booking-pro` 2.6.0 (Chowderr's licence, 2026-12-08): `app/Http/Routes/api.php` (51 routes), `app/Modules/Coupon/Http/coupon_api.php` (6, registered only while the coupon module is on) and `app/Modules/SingleEvent/Http/single_event_api.php` (2). 59 routes; `GET .../payment-settings` is also in the free list, so 58 are added to `fluentbooking-routes.json` with `"pro": true`. The vendor docs list 51 and miss the coupon and single-event routes. Pro operations start their description with "Requires FluentBooking Pro.".
+
+### Booking notes and transactions
+
+| Operation | Route | Notes |
+|---|---|---|
+| Booking Note: Get Many | `GET /schedules/{id}/notes` | Root `notes`; also returns `crm` (the FluentCRM contact a note can be copied to, or null for group bookings). |
+| Booking Note: Create | `POST /schedules/{id}/notes` | `note` (required, plain text, ≤ 20,000 chars), `title` (≤ 192; empty becomes "Note added by {author}"), `add_to_crm` `yes`/`no`. A failed CRM copy is reported in `crm_warning`; the note is still saved. |
+| Booking Note: Update | `PUT /schedules/{id}/notes/{note_id}` | `note` (required), `title`. A copy on a FluentCRM profile doesn't change. |
+| Booking Note: Delete | `DELETE /schedules/{id}/notes/{note_id}` | |
+| Booking: Update Transaction | `PUT /schedules/{id}/transactions/{transaction_id}` | Writes `status`, `vendor_charge_id` and `meta` every time (missing values are stored empty). Admin UI statuses: paid, pending, failed, refunded; meta keys `billing_address`, `shipping_address`, `payment_note`. Root `transaction`. |

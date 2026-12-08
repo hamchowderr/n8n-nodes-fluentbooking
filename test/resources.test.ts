@@ -192,3 +192,27 @@ describe('event type integrations', () => {
 		}
 	});
 });
+
+describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () => {
+	it.each([
+		['bookingNote', 'getAll', 'GET', '/schedules/{bookingId}/notes'],
+		['bookingNote', 'create', 'POST', '/schedules/{bookingId}/notes'],
+		['bookingNote', 'update', 'PUT', '/schedules/{bookingId}/notes/{noteId}'],
+		['bookingNote', 'delete', 'DELETE', '/schedules/{bookingId}/notes/{noteId}'],
+		['booking', 'updateTransaction', 'PUT', '/schedules/{bookingId}/transactions/{transactionId}'],
+	])('%s.%s is %s %s', (resource, operation, method, url) => {
+		expect(request(resource, operation)).toMatchObject({ method, url });
+	});
+
+	it.each([
+		['bookingNote', 'create', 'note', 'note'],
+		['bookingNote', 'create', 'title', 'title'],
+		['bookingNote', 'create', 'addToCrm', 'add_to_crm'],
+		['bookingNote', 'update', 'note', 'note'],
+		['booking', 'updateTransaction', 'transactionStatus', 'status'],
+		['booking', 'updateTransaction', 'vendorChargeId', 'vendor_charge_id'],
+		['booking', 'updateTransaction', 'transactionMeta', 'meta'],
+	])('%s.%s sends %s as %s', (resource, operation, name, property) => {
+		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'body', property });
+	});
+});
