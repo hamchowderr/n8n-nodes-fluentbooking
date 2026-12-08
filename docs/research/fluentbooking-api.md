@@ -170,3 +170,20 @@ Pro lab fixtures (permanent): calendar 1 (prolab-admin) with event types 1 "Pro 
 - One feed per chosen trigger on the chosen event type, `request_url` = n8n webhook URL + `?event=<trigger>` (the body doesn't name the trigger; for reschedules the stored booking status is still `scheduled`). Feeds send `X-N8n-Webhook-Secret`, checked with `timingSafeEqual`. Output `{event, booking, calendar_event}`; `booking` carries `custom_fields` and, when set, `reschedule_reason` / `cancellation_reason`.
 - Save refuses URLs `wp_http_validate_url` rejects (unresolvable or private hosts): "Please provide a valid public http/https webhook URL." (422), shown as the activation error.
 - Live check on the Pro lab with a local n8n (WEBHOOK_URL set to a public host): activation created feeds 6 and 7, a restart kept them (checkExists), a booking made FluentBooking call the Booking Confirmed feed's URL (booking activity "Failed to send webhook ... Not Found", since that host was not this n8n), a POST with the secret produced `{event, booking, calendar_event}` and a wrong secret got 401, deactivation removed both feeds. Delivery through a public n8n is still to be seen.
+
+### Calendar connections (verified live on the Pro lab, 2026-12-08)
+
+All under `/calendars/{id}/integrations/`. Connections belong to the calendar's host (`user_id`), not the calendar.
+
+| Operation | Route | Notes |
+|---|---|---|
+| Get Remote Calendars | `GET remote-calendars` | `providers` (keyed by google, outlook, apple_calendar, next_cloud_calendar), `feeds` (connected accounts: `db_id`, `driver`, `identifier`, `remote_calendars[{id, title, can_write}]`, `conflict_check_ids`, `additional_settings`), `settings` (the booking calendar `{id, driver}` or `[]`). 403 for users who can't write the calendar. |
+| Set Conflict Calendars | `POST remote-calendars/patch-conflicts` | `meta_id`, `conflict_check_ids` (remote calendar IDs). 404 "Integration not found for this calendar" for an unknown `meta_id`. |
+| Update Connection Settings | `POST remote-calendars/patch-settings` | `meta_id`, `additional_settings` (replaced). |
+| Set Booking Calendar | `POST remote-calendars/sync-settings` | `remote_calendar_config` `{id: "{db_id}__\|\|__{remote calendar id}", driver}`; stored as sent, no check. `''` clears it. |
+| Disconnect Remote Calendar | `POST remote-calendars/disconnect-calendar` | `meta_id`. |
+| Connect CalDAV Calendar | `POST remote-calendars/cal-dav-auth` | `driver_key` apple_calendar / next_cloud_calendar, `settings{username, password}`. Nextcloud needs the global base URL first. |
+| Get Zoom Connection | `GET zoom-connection` | `connection` (null when none) and, when null, `form_fields`. |
+| Connect Zoom | `POST zoom-connection/add` | `zoom_credentials{account_id, client_id, client_secret}`; validated against Zoom; one per user. |
+| Disconnect Zoom | `POST zoom-connection/disconnect` | 422 "Zoom credentials not found" when none. |
+| Get / Disconnect Integration Feed | `GET general_integration_feed?settings_key=`, `POST general_integration_feed/disconnect` | Filters per `settings_key`; Pro 2.6.0 registers none, so Get answers 422 "Driver missing!" and Disconnect always says it disconnected. |
