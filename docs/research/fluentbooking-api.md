@@ -164,3 +164,9 @@ Source: `fluent-booking-pro` 2.6.0 (Chowderr's licence, 2026-12-08): `app/Http/R
 Triggers: `after_booking_scheduled` (Booking Confirmed), `booking_schedule_cancelled`, `booking_schedule_completed`, `after_booking_rescheduled`, `booking_schedule_rejected`. Delivery runs through Action Scheduler, so it arrives after the queue runs. Internal URLs are refused.
 
 Pro lab fixtures (permanent): calendar 1 (prolab-admin) with event types 1 "Pro Lab Consult" (30 min) and 2 "Pro Lab Strategy Call" (60 min); webhook feed 2 on event 1 (disabled). Python's default user agent is blocked by Cloudflare on the lab: send a User-Agent.
+
+### FluentBooking Pro Trigger (webhook, verified 2026-12-08)
+
+- One feed per chosen trigger on the chosen event type, `request_url` = n8n webhook URL + `?event=<trigger>` (the body doesn't name the trigger; for reschedules the stored booking status is still `scheduled`). Feeds send `X-N8n-Webhook-Secret`, checked with `timingSafeEqual`. Output `{event, booking, calendar_event}`; `booking` carries `custom_fields` and, when set, `reschedule_reason` / `cancellation_reason`.
+- Save refuses URLs `wp_http_validate_url` rejects (unresolvable or private hosts): "Please provide a valid public http/https webhook URL." (422), shown as the activation error.
+- Live check on the Pro lab with a local n8n (WEBHOOK_URL set to a public host): activation created feeds 6 and 7, a restart kept them (checkExists), a booking made FluentBooking call the Booking Confirmed feed's URL (booking activity "Failed to send webhook ... Not Found", since that host was not this n8n), a POST with the secret produced `{event, booking, calendar_event}` and a wrong secret got 401, deactivation removed both feeds. Delivery through a public n8n is still to be seen.
