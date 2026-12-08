@@ -146,11 +146,15 @@ Source: `fluent-booking-pro` 2.6.0 (Chowderr's licence, 2026-12-08): `app/Http/R
 |---|---|---|
 | Set Hosts | `POST /calendars/{id}/events/{event_id}/assignments` | `team_members` (user IDs; each must own a non-team calendar or have `_access_permissions`), optional `organizer_id` (one of them). Replaces `settings.team_members`. Root `event`. |
 | Set Advanced Settings | `POST .../advanced-settings` | Top-level `slug` (required, must be free) plus `booking_title`, `submit_button_text`, `custom_redirect`, `requires_confirmation`, `multiple_booking`, `can_not_cancel`, `can_not_reschedule`. Every group is rebuilt from the request, so missing ones reset. Node sends the JSON as the body root. |
-| Set Recurrence | `POST .../recurring-settings` | `recurring_config.{enabled, is_count_fixed, max_count (0–24), interval (1–12), frequency (daily/weekly/monthly/yearly)}`. Turning it on turns off `multiple_booking`. |
-| Get One-Off Times | `GET .../event-available-slots` | `start_date`; slots are in the host's time zone (`author_timezone`), not echoed. |
+| Set Recurrence | `POST .../recurring-settings` | `recurring_config.{enabled, is_count_fixed, max_count (0–24), interval (1–12), frequency (daily/weekly/monthly/yearly)}`. Turning it on turns off `multiple_booking`. `enabled` and `is_count_fixed` are validated `in:true,false`: JSON booleans fail ("The selected recurring_config.enabled is invalid"), the strings `"true"`/`"false"` pass (live, 2026-12-08). |
+| Get One-Off Times | `GET .../event-available-slots` | `start_date`; every time the host is free that day onward (the picker's choices), not the saved `available_times`. Slots are in the host's time zone (`author_timezone`), not echoed. |
 | Set One-Off Times | `POST .../event-availability` | `available_times` {date: [HH:MM]}, `reserve_time`. 422 once the event has pending/scheduled/completed bookings; group events take one time. `reserve_time` creates `reserved` bookings. |
 | Update Payment Settings | `POST .../payment-settings` | `settings` object as Get returns it; `enabled` yes/no, `driver` native/woo; native needs an enabled method and valid amounts. Gateways not configured are switched off. |
-| Get / Update / Copy SMS Notifications | `GET/POST .../sms-notifications`, `POST .../sms-notifications/clone` | Twilio texts keyed by name: `title`, `enabled`, `is_host`, `sms` {value, unit, body, number, reciever, send_to}. `with[]=smart_codes` on Get. Copy takes `from_event_id`. |
+| Get / Update / Copy SMS Notifications | `GET/POST .../sms-notifications`, `POST .../sms-notifications/clone` | Twilio texts keyed by name: `title`, `enabled`, `is_host`, `sms` {value, unit, body, number, reciever, send_to}. `with[]=smart_codes` on Get. Copy takes `from_event_id`. With none saved, Get and Copy answer `notifications: ""` (empty string); the node outputs `{}`. |
+
+### Pro event type kinds (verified live on the Pro lab, 2026-12-08)
+
+Create Event Type takes `event_type` from `CalendarSlot::getEventTypes()`: `single` (free), `group`, `round_robin`, `collective`, `single_event` (one-off), `group_event` (group one-off). Round robin and collective take `settings.team_members`; group kinds take `max_book_per_slot` and `is_display_spots`. Pro's `create_calendar_event_data` filter turns one-off kinds into `schedule_type: available_times` with no availability schedule. Lab fixtures: event types 3 "Pro Lab One-Off" (times 2026-12-21 10:00/14:00, 2026-12-22 09:30), 4 "Pro Lab Workshop" (group, 6 seats), 5 "Pro Lab Team Call" (round robin, host 1).
 
 ### Event type webhooks (verified live on dev.otakusolutions.io, Pro 2.6.0, 2026-12-08)
 

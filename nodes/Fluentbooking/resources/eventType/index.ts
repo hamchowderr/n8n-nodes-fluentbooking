@@ -154,7 +154,7 @@ export const eventTypeOperations: INodeProperties = {
 				method: 'POST',
 				path: '/calendars/{calendarId}/events/{eventId}/sms-notifications/clone',
 				pro: true,
-				rootProperty: 'notifications',
+				postReceive: [unwrapSmsUnlessSmartCodes],
 			}),
 		},
 		{
@@ -162,7 +162,7 @@ export const eventTypeOperations: INodeProperties = {
 			value: 'create',
 			action: 'Create event type',
 			description:
-				"Add a one-on-one event type to a calendar. It uses the host's default availability schedule.",
+				"Add an event type to a calendar. Kinds other than one-to-one require FluentBooking Pro. It uses the host's default availability schedule; one-off kinds take their times from 'Set One-Off Times'.",
 			routing: operationRouting({
 				method: 'POST',
 				path: '/calendars/{calendarId}/events',
@@ -170,7 +170,6 @@ export const eventTypeOperations: INodeProperties = {
 				simplifyFields: EVENT_SIMPLE_FIELDS,
 				preSend: [
 					addToBody({
-						event_type: 'single',
 						settings: { schedule_type: 'weekly_schedules', weekly_schedules: {} },
 					}),
 					locationToBody('location_settings'),
@@ -268,7 +267,7 @@ export const eventTypeOperations: INodeProperties = {
 			value: 'getOneOffTimes',
 			action: 'Get event type one off times',
 			description:
-				"Requires FluentBooking Pro. List the free times of a one-off event, one item per time, in the host's time zone.",
+				"Requires FluentBooking Pro. List the times the host is free to offer for a one-off event, the choices for 'Set One-Off Times', one item per time, in the host's time zone.",
 			routing: operationRouting({
 				method: 'GET',
 				path: '/calendars/{calendarId}/events/{eventId}/event-available-slots',
@@ -715,6 +714,60 @@ export const eventTypeFields: INodeProperties[] = [
 		required: true,
 		displayOptions: { show: show(withLocation) },
 		routing: body('duration'),
+	},
+	{
+		displayName: 'Kind',
+		name: 'eventKind',
+		description: 'What sort of meeting the event type books. Every kind but One-to-One requires FluentBooking Pro.',
+		type: 'options',
+		options: [
+			{ name: 'Collective', value: 'collective', description: 'All chosen hosts meet the attendee together' },
+			{ name: 'Group', value: 'group', description: 'Several attendees book the same time' },
+			{ name: 'Group One-Off', value: 'group_event', description: 'A group meeting at one fixed time' },
+			{ name: 'One-Off', value: 'single_event', description: 'A one-to-one meeting offered only at chosen times' },
+			{ name: 'One-to-One', value: 'single', description: 'One host meets one attendee' },
+			{ name: 'Round Robin', value: 'round_robin', description: 'The meeting goes to one of the chosen hosts in turn' },
+		],
+		default: 'single',
+		displayOptions: { show: show(['create']) },
+		routing: body('event_type'),
+	},
+	{
+		displayName: 'Host User IDs',
+		name: 'createTeamMembers',
+		description:
+			"WordPress user IDs of the hosts, separated by commas. Each must have FluentBooking access ('Get Others' on Host lists them).",
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. 1, 12',
+		displayOptions: { show: { ...show(['create']), eventKind: ['collective', 'round_robin'] } },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'settings.team_members',
+				value: '={{ String($value).split(",").map(s => Number(s.trim())).filter(n => n) }}',
+			},
+		},
+	},
+	{
+		displayName: 'Seats Per Time',
+		name: 'maxBookPerSlot',
+		description: 'How many attendees can book the same time',
+		type: 'number',
+		typeOptions: { minValue: 1 },
+		default: 5,
+		displayOptions: { show: { ...show(['create']), eventKind: ['group', 'group_event'] } },
+		routing: body('max_book_per_slot'),
+	},
+	{
+		displayName: 'Show Remaining Seats',
+		name: 'isDisplaySpots',
+		description: 'Whether the booking page shows how many seats are left',
+		type: 'boolean',
+		default: false,
+		displayOptions: { show: { ...show(['create']), eventKind: ['group', 'group_event'] } },
+		routing: body('is_display_spots'),
 	},
 	{
 		displayName: 'Status',

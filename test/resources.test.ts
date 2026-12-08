@@ -268,6 +268,10 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['booking', 'updateTransaction', 'transactionMeta', 'meta'],
 		['eventType', 'setHosts', 'teamMembers', 'team_members'],
 		['eventType', 'setHosts', 'organizerId', 'organizer_id'],
+		['eventType', 'create', 'eventKind', 'event_type'],
+		['eventType', 'create', 'createTeamMembers', 'settings.team_members'],
+		['eventType', 'create', 'maxBookPerSlot', 'max_book_per_slot'],
+		['eventType', 'create', 'isDisplaySpots', 'is_display_spots'],
 		['eventType', 'setRecurrence', 'recurringEnabled', 'recurring_config.enabled'],
 		['eventType', 'setRecurrence', 'recurringFrequency', 'recurring_config.frequency'],
 		['eventType', 'setRecurrence', 'recurringInterval', 'recurring_config.interval'],
@@ -341,4 +345,15 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 			'__||__',
 		);
 	});
+});
+
+describe('Pro event type fixes (live on FluentBooking Pro 2.6.0, 2026-12-08)', () => {
+	it.each(['recurringEnabled', 'recurringFixedCount'])(
+		"sends %s as the string FluentBooking's 'in:true,false' rule accepts",
+		(name) => {
+			expect(sendOf('eventType', 'setRecurrence', name)?.value).toBe(
+				'={{ $value ? "true" : "false" }}',
+			);
+		},
+	);
 });
