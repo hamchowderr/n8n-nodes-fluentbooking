@@ -34,7 +34,10 @@ export const unwrapSmsUnlessSmartCodes: PostReceiveAction = async function (
 ): Promise<INodeExecutionData[]> {
 	const response = items[0]?.json ?? {};
 	if (response.smart_codes !== undefined) return items;
-	return [{ json: (response.notifications ?? {}) as IDataObject }];
+	const notifications = response.notifications;
+	// With no SMS notifications saved, FluentBooking answers { notifications: "" }
+	if (typeof notifications !== 'object' || notifications === null) return [{ json: {} }];
+	return [{ json: notifications as IDataObject }];
 };
 
 /** Pro operations that work on one event type of one calendar. */
@@ -101,7 +104,14 @@ export const eventTypeProFields: INodeProperties[] = [
 		type: 'boolean',
 		default: true,
 		displayOptions: { show: show(['setRecurrence']) },
-		routing: { send: { type: 'body', property: 'recurring_config.enabled' } },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'recurring_config.enabled',
+				// FluentBooking validates this with 'in:true,false', which refuses JSON booleans
+				value: '={{ $value ? "true" : "false" }}',
+			},
+		},
 	},
 	{
 		displayName: 'Frequency',
@@ -146,7 +156,14 @@ export const eventTypeProFields: INodeProperties[] = [
 		type: 'boolean',
 		default: true,
 		displayOptions: { show: show(['setRecurrence']) },
-		routing: { send: { type: 'body', property: 'recurring_config.is_count_fixed' } },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'recurring_config.is_count_fixed',
+				// FluentBooking validates this with 'in:true,false', which refuses JSON booleans
+				value: '={{ $value ? "true" : "false" }}',
+			},
+		},
 	},
 
 	// Set One-Off Times
