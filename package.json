@@ -45,6 +45,7 @@
     ],
     "nodes": [
       "dist/nodes/Fluentbooking/Fluentbooking.node.js",
+      "dist/nodes/FluentbookingProTrigger/FluentbookingProTrigger.node.js",
       "dist/nodes/FluentbookingTrigger/FluentbookingTrigger.node.js"
     ]
   },
