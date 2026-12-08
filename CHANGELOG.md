@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-12-08)
+
+- Every FluentBooking Pro 2.6.0 REST route is now covered (58 Pro routes, 145 in all). Pro operations say "Requires FluentBooking Pro." in their description.
+- New FluentBooking Pro Trigger node: starts a workflow when a booking is confirmed, cancelled, rejected, rescheduled or completed. It creates and removes its own FluentBooking webhook feeds and checks a secret header on each delivery.
+- New resources: Booking Note, Calendar Connection (CalDAV, Zoom, remote calendars, conflict checks), Coupon, Event Type Webhook, Payment Method.
+- Event Type: Create can make group, round robin, collective, one-off and group one-off event types; new Set Hosts, Set Advanced Settings, Set Recurrence, Get and Set One-Off Times, Update Payment Settings, and Get, Update and Copy SMS Notifications.
+- Booking: Update Transaction. Host: Zoom and per-host integration operations. Setting: license, spam protection and team member operations.
+
 ## 0.2.0 (2026-12-06)
 
 - Every free FluentBooking REST route is now covered (87 of 87).

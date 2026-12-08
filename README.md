@@ -31,10 +31,11 @@
 
 ## ⚡ What it does
 
-Two nodes and one credential:
+Three nodes and one credential:
 
-- **FluentBooking** works with calendars, event types and their integrations, bookings, availability schedules, hosts, reports and settings: every route of FluentBooking's free REST API. It does what the WordPress user behind the credential can do in FluentBooking.
-- **FluentBooking Trigger** watches for new and cancelled bookings, and starts your workflow once for each one.
+- **FluentBooking** works with calendars, event types and their integrations, bookings, availability schedules, hosts, reports and settings: every route of FluentBooking's REST API, free and Pro. It does what the WordPress user behind the credential can do in FluentBooking.
+- **FluentBooking Trigger** watches for new and cancelled bookings, and starts your workflow once for each one. Works on the free plugin.
+- **FluentBooking Pro Trigger** starts your workflow the moment a booking is confirmed, cancelled, rejected, rescheduled or completed. It uses FluentBooking Pro's outgoing webhooks and sets them up for you.
 
 Typical workflows:
 
@@ -100,23 +101,23 @@ Booking times are stored in UTC, as FluentBooking stores them.
 ## 🧠 How it works
 
 ```
-          n8n workflow
-               │
-   ┌───────────┴────────────┐
-   ▼                        ▼
-┌──────────────────┐   ┌──────────────────────────┐
-│ FluentBooking    │   │ FluentBooking Trigger    │  polls on your schedule,
-│ (action node)    │   │ (polling)                │  remembers the newest booking
-└────────┬─────────┘   └────────────┬─────────────┘
-         │  Basic auth: WordPress username + application password
-         ▼                          ▼
-┌───────────────────────────────────────────────────┐
-│ https://your-site/wp-json/fluent-booking/v2/...   │  or /?rest_route=... on
-│ FluentBooking REST API on your WordPress site     │  plain-permalink sites
+                     n8n workflow
+                          │
+   ┌──────────────────────┼─────────────────────────┐
+   ▼                      ▼                         ▼
+┌──────────────────┐ ┌────────────────────────┐ ┌──────────────────────────┐
+│ FluentBooking    │ │ FluentBooking Trigger  │ │ FluentBooking Pro Trigger│
+│ (action node)    │ │ (polling)              │ │ (webhook, Pro)           │
+└────────┬─────────┘ └───────────┬────────────┘ └────────────┬─────────────┘
+         │  Basic auth: WordPress username + application password    ▲
+         ▼                       ▼                           │      │ FluentBooking
+┌───────────────────────────────────────────────────┐        │      │ POSTs each event
+│ https://your-site/wp-json/fluent-booking/v2/...   │◄───────┘      │
+│ FluentBooking REST API on your WordPress site     │───────────────┘
 └───────────────────────────────────────────────────┘
 ```
 
-The action node is declarative: each operation maps to one FluentBooking route, with small hooks where the API needs help. Those hooks build the weekly hours and location objects, turn your start time into the time FluentBooking reads, unwrap list responses and trim the output. The trigger asks for the newest bookings on each poll and keeps a cursor of the last time and IDs it saw, so it emits each booking once.
+The action node is declarative: each operation maps to one FluentBooking route, with small hooks where the API needs help. Those hooks build the weekly hours and location objects, turn your start time into the time FluentBooking reads, unwrap list responses and trim the output. The polling trigger asks for the newest bookings on each poll and keeps a cursor of the last time and IDs it saw, so it emits each booking once. The Pro trigger creates one FluentBooking webhook feed per event when the workflow is activated, checks a secret header on every delivery, and removes its feeds when the workflow is deactivated.
 
 ---
 
@@ -133,15 +134,20 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | Resource | Operations |
 |---|---|
 | Availability Schedule | Clone, Create, Delete, Get, Get Many, Get Usages (event types using it), Rename, Set as Default, Update (time zone and weekly hours) |
-| Booking | Change Status (confirm, cancel, complete, no-show, reject), Create, Delete, Export, Get, Get Activities, Get Attendee From CRM Contact, Get CRM Contact, Get CRM Tags or Lists, Get Details, Get Group Attendees, Get Many, Get My Bookings, Get Reschedule Times, Reschedule, Search CRM Contacts, Send Confirmation Email, Update (one field: name, email, phone, note or payment status), Update CRM Lists, Update CRM Tags |
+| Booking | Change Status (confirm, cancel, complete, no-show, reject), Create, Delete, Export, Get, Get Activities, Get Attendee From CRM Contact, Get CRM Contact, Get CRM Tags or Lists, Get Details, Get Group Attendees, Get Many, Get My Bookings, Get Reschedule Times, Reschedule, Search CRM Contacts, Send Confirmation Email, Update (one field: name, email, phone, note or payment status), Update CRM Lists, Update CRM Tags, Update Transaction ⭐ |
+| Booking Note ⭐ | Create, Delete, Get Many, Update |
 | Calendar | Check Slug, Create (with its first event type), Delete, Get, Get Event Type Template, Get Location Fields, Get Many, Get Sharing Settings, Reorder Event Types, Update (description), Update Sharing Settings (landing page) |
-| Event Type | Change Status, Clone, Copy Email Notifications, Create, Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Booking Page, Get by ID, Get Email Notifications, Get Many, Get Payment Settings, Set Availability, Set Limits (notice, buffers, interval, booking limits, locked time zone), Update, Update Booking Fields, Update Email Notifications |
+| Calendar Connection ⭐ | Connect CalDAV Calendar, Connect Zoom, Disconnect Integration Feed, Disconnect Remote Calendar, Disconnect Zoom, Get Integration Feed, Get Remote Calendars, Get Zoom Connection, Set Booking Calendar, Set Conflict Calendars, Update Connection Settings |
+| Coupon ⭐ | Create, Delete, Get, Get Codes for Event Type, Get Many, Update |
+| Event Type | Change Status, Clone, Copy Email Notifications, Copy SMS Notifications ⭐, Create (one-to-one; group, round robin, collective and one-off kinds ⭐), Delete, Get, Get Availability Options, Get Available Times, Get Booking Fields, Get Booking Page, Get by ID, Get Email Notifications, Get Many, Get One-Off Times ⭐, Get Payment Settings, Get SMS Notifications ⭐, Set Advanced Settings ⭐, Set Availability, Set Hosts ⭐, Set Limits (notice, buffers, interval, booking limits, locked time zone), Set One-Off Times ⭐, Set Recurrence ⭐, Update, Update Booking Fields, Update Email Notifications, Update Payment Settings ⭐, Update SMS Notifications ⭐ |
 | Event Type Integration | Change Status, Copy, Create, Create CRM Tag or List, Delete, Get, Get Config Field Options, Get Many, Get Merge Fields, Get Template, Update (feeds into FluentCRM, FluentBoards and others) |
-| Host | Get Many, Get Others, Search Users |
+| Event Type Webhook ⭐ | Copy, Create, Delete, Get Many, Update (FluentBooking's outgoing webhook feeds) |
+| Host | Connect Zoom ⭐, Disconnect Integration ⭐, Disconnect Zoom ⭐, Get Integration Settings ⭐, Get Integrations Menu ⭐, Get Many, Get Others, Get Zoom Users ⭐, Search Users, Update Integration Settings ⭐ |
+| Payment Method ⭐ | Disconnect Account, Get, Get Connect Info, Get Currencies, Get Many, Get WooCommerce Products, Update (Stripe, PayPal, offline) |
 | Report | Get Activities, Get Graph (bookings per day), Get Overview (booking totals for a period) |
-| Setting | Get General, Get Integration Settings, Get MCP Settings, Get Menu, Get Modules, Get Pages, Install MCP Adapter, Install Plugin, Update Add-on Settings (Pro), Update General, Update Integration Settings, Update MCP Settings, Update Modules, Update Payment Settings, Update Theme, Update Usage Sharing |
+| Setting | Activate License ⭐, Deactivate License ⭐, Get General, Get Integration Settings, Get License ⭐, Get MCP Settings, Get Menu, Get Modules, Get Pages, Get Spam Protection ⭐, Get Team Members ⭐, Install MCP Adapter, Install Plugin, Remove Team Member ⭐, Update Add-on Settings ⭐, Update General, Update Integration Settings, Update MCP Settings, Update Modules, Update Payment Settings, Update Spam Protection ⭐, Update Team Member ⭐, Update Theme, Update Usage Sharing, Verify Spam Protection Keys ⭐ |
 
-The node covers every REST route of the free plugin (87 routes in FluentBooking 2.6.0).
+⭐ needs FluentBooking Pro. The node covers every REST route of FluentBooking 2.6.0: 87 free routes and 58 Pro routes. A Pro operation on a free site fails with a message that says Pro is needed.
 
 Get, Get Many and Create return a simplified record (10 or fewer fields) by default. Set **Output** to **Raw** for the full record, or to **Selected Fields** to choose exactly which fields come back. The ID is always included.
 
@@ -153,6 +159,10 @@ The node can be used as a tool by n8n AI agents. Every field has a description t
 - Booking Cancelled (cancelled or rejected)
 
 Both can watch one calendar or all of them. The trigger checks FluentBooking on the schedule you set and starts the workflow once for each booking.
+
+### FluentBooking Pro Trigger (webhook, needs FluentBooking Pro)
+
+Pick an event type and one or more events: Booking Confirmed, Booking Canceled, Booking Completed, Booking Rejected, Booking Rescheduled (the triggers FluentBooking Pro offers). Activating the workflow creates the webhook feeds in FluentBooking; deactivating removes them. Each run gets the booking, the event type and an `event` field naming what happened. Your n8n must be reachable from the WordPress site, because FluentBooking refuses webhook URLs that don't resolve publicly.
 
 ---
 
@@ -183,7 +193,7 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 ## ✅ Compatibility
 
 - n8n 2.46.1 or later.
-- Built against the FluentBooking 2.6 REST API (`fluent-booking/v2`), free plugin.
+- Built against the FluentBooking 2.6 REST API (`fluent-booking/v2`): the free plugin, and FluentBooking Pro 2.6 for the ⭐ operations and the Pro Trigger.
 - Tested with n8n-workflow 3.4.1.
 
 ---
@@ -196,22 +206,24 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 - **Weekly hours.** Pick the days and one start and end time. **Availability Schedule › Update** replaces the schedule's weekly hours and removes its date overrides, as the API does.
 - **Booking › Update** changes one field per run, as the API does. Use **Change Status** to cancel, complete or reject a booking; a reason is optional.
 - **Free and Pro.** Free FluentBooking books one-to-one event types. Booking a group event type on a free site fails with FluentBooking's message.
+- **One-off event types (Pro).** Create one with **Kind** set to **One-Off** or **Group One-Off**, then give it its dates and times with **Set One-Off Times**. **Get One-Off Times** lists the times the host is free to offer.
+- **Coupons (Pro).** Turn on the Coupon add-on first (**Setting › Update Add-on Settings**, or FluentBooking's Add-ons screen); until then the coupon routes answer 404.
 
 ---
 
 ## ❓ FAQ
 
-- **Do I need FluentBooking Pro?** No. Everything works on the free plugin.
+- **Do I need FluentBooking Pro?** No. Everything not marked ⭐ works on the free plugin. The ⭐ operations and the Pro Trigger need FluentBooking Pro.
 - **Do I need to install anything on WordPress?** No. The node uses the REST API that FluentBooking ships and a standard WordPress application password.
 - **Why does the trigger do nothing on its first run?** On purpose. The first poll after activation records where to start, so it doesn't fire for every booking you already have. Use **Fetch Test Event** in the editor to get a sample booking.
-- **Can it start a workflow the moment someone books?** Not yet. FluentBooking's outgoing webhooks are a Pro feature, so the trigger polls. Choose the poll interval in the trigger.
+- **Can it start a workflow the moment someone books?** Yes, with FluentBooking Pro: use the **FluentBooking Pro Trigger**. On the free plugin, the polling trigger checks on the interval you choose.
 - **Why can't I see some bookings?** The node sees what the credential's user sees. Use a WordPress administrator to see every calendar.
 
 ---
 
 ## 🧭 Roadmap
 
-- A webhook trigger for FluentBooking Pro, once it can be tested against a Pro site.
+- New FluentBooking routes as WPManageNinja adds them.
 
 ---
 
