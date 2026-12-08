@@ -204,3 +204,14 @@ All under `/calendars/{id}/integrations/`. Connections belong to the calendar's 
 | Host: Get Zoom Users | `GET /integrations/zoom/connected-users` | `zoom_users[{id, owner, zoom_email, zoom_account_id}]`, `is_current_user_configured`, `form_fields`. |
 | Host: Connect Zoom | `POST /integrations/zoom/save-user-account` | `user_id`, `zoom_credentials{account_id, client_id, client_secret}`; checked against Zoom. |
 | Host: Disconnect Zoom | `POST /integrations/zoom/disconnect` | `connected_id`; 422 "Zoom credentials not found". |
+
+### Team, spam protection, license (verified live on the Pro lab, 2026-12-08)
+
+| Operation | Route | Notes |
+|---|---|---|
+| Get Team Members | `GET /settings/team` | `members[{id, name, email, avatar, is_admin, is_calendar_user, permissions}]` (no `permissions` for admins), `permission_sets` {key: label}. |
+| Update Team Member | `POST /settings/team` | `user_id`, `permissions[]` (unknown keys dropped, `manage_own_calendar` always added). Admins: "This is an admin user. You can not change permissions". Not yet seen on a non-admin: the Pro lab has only its admin user. |
+| Remove Team Member | `DELETE /settings/team/{id}` | Removes `_access_permissions`; 404 "Member not found"; admins refused. |
+| Get / Update Spam Protection | `GET/POST /settings/spam-protection` | `settings{enabled, provider recaptcha/turnstile, skip_logged_in, providers{recaptcha{version, v3_site_key, v3_secret_key, v3_score_threshold, v2_site_key, v2_secret_key}, turnstile{site_key, secret_key}}}`; keys left out keep stored values; enabling needs the provider's keys (422). Update answers `{message, settings}`. |
+| Verify Spam Protection Keys | `POST /settings/spam-protection/verify-keys` | `provider`, `settings` (keys), `token` (a widget response token). 422 with the provider's message. |
+| Get / Activate / Deactivate License | `GET/POST/DELETE /settings/license` | `license_key` on POST. Status `unregistered` on the lab; a fake key answers "License not found"; Deactivate without a key answers "license_key, site_url and item_id is required". Activation uses a seat unless the host is a test domain. |
