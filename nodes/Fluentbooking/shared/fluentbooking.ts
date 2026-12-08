@@ -30,7 +30,12 @@ function withBody(
 	value: unknown,
 ): IHttpRequestOptions {
 	const body = { ...((requestOptions.body as IDataObject) ?? {}) };
-	setPath(body, path, value);
+	// An empty path spreads an object into the body root (for routes whose fields are top-level).
+	if (path === '' && value && typeof value === 'object' && !Array.isArray(value)) {
+		Object.assign(body, value as IDataObject);
+	} else {
+		setPath(body, path, value);
+	}
 	return { ...requestOptions, body };
 }
 

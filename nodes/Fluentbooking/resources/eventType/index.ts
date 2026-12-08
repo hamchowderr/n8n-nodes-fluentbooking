@@ -21,6 +21,7 @@ import {
 	weeklyHoursToBody,
 } from '../../shared/fluentbooking';
 import { addToBody, operationRouting, outputFields, parameterToBody } from '../../shared/routing';
+import { eventTypeProFields, eventTypeProOperations, toOneOffTimeItems, unwrapSmsUnlessSmartCodes } from './pro';
 
 /** Fields kept by 'Simplified' for an event type. */
 const EVENT_SIMPLE_FIELDS = [
@@ -144,6 +145,19 @@ export const eventTypeOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Copy SMS Notifications',
+			value: 'copySmsNotifications',
+			action: 'Copy event type SMS notifications',
+			description:
+				"Requires FluentBooking Pro. Replace an event type's SMS notifications with those of another event type.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/sms-notifications/clone',
+				pro: true,
+				rootProperty: 'notifications',
+			}),
+		},
+		{
 			name: 'Create',
 			value: 'create',
 			action: 'Create event type',
@@ -250,6 +264,19 @@ export const eventTypeOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Get One-Off Times',
+			value: 'getOneOffTimes',
+			action: 'Get event type one off times',
+			description:
+				"Requires FluentBooking Pro. List the free times of a one-off event, one item per time, in the host's time zone.",
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/events/{eventId}/event-available-slots',
+				pro: true,
+				postReceive: [toOneOffTimeItems],
+			}),
+		},
+		{
 			name: 'Get Payment Settings',
 			value: 'getPaymentSettings',
 			action: 'Get event type payment settings',
@@ -258,6 +285,19 @@ export const eventTypeOperations: INodeProperties = {
 			routing: operationRouting({
 				method: 'GET',
 				path: '/calendars/{calendarId}/events/{eventId}/payment-settings',
+			}),
+		},
+		{
+			name: 'Get SMS Notifications',
+			value: 'getSmsNotifications',
+			action: 'Get event type SMS notifications',
+			description:
+				'Requires FluentBooking Pro. Retrieve the text messages an event type sends through Twilio, keyed by name.',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/calendars/{calendarId}/events/{eventId}/sms-notifications',
+				pro: true,
+				postReceive: [unwrapSmsUnlessSmartCodes],
 			}),
 		},
 		{
@@ -271,6 +311,20 @@ export const eventTypeOperations: INodeProperties = {
 				path: '/events/{eventId}',
 				rootProperty: 'calendar_event',
 				simplifyFields: EVENT_SIMPLE_FIELDS,
+			}),
+		},
+		{
+			name: 'Set Advanced Settings',
+			value: 'setAdvancedSettings',
+			action: 'Set event type advanced settings',
+			description:
+				"Requires FluentBooking Pro. Replace an event type's slug, booking title, redirect, confirmation, multiple-booking and cancel or reschedule rules.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/advanced-settings',
+				pro: true,
+				rootProperty: 'event',
+				preSend: [jsonToBody('advancedSettings', 'Advanced Settings', '')],
 			}),
 		},
 		{
@@ -288,6 +342,19 @@ export const eventTypeOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Set Hosts',
+			value: 'setHosts',
+			action: 'Set event type hosts',
+			description:
+				'Requires FluentBooking Pro. Choose the team members who host an event type, and optionally its organizer.',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/assignments',
+				pro: true,
+				rootProperty: 'event',
+			}),
+		},
+		{
 			name: 'Set Limits',
 			value: 'setLimits',
 			action: 'Set event type limits',
@@ -299,6 +366,32 @@ export const eventTypeOperations: INodeProperties = {
 				rootProperty: 'event',
 				simplifyFields: EVENT_SIMPLE_FIELDS,
 				preSend: [eventLimitsToBody],
+			}),
+		},
+		{
+			name: 'Set One-Off Times',
+			value: 'setOneOffTimes',
+			action: 'Set event type one off times',
+			description:
+				"Requires FluentBooking Pro. Replace the dates and times a one-off event offers. Refused once it's booked.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/event-availability',
+				pro: true,
+				rootProperty: 'event',
+			}),
+		},
+		{
+			name: 'Set Recurrence',
+			value: 'setRecurrence',
+			action: 'Set event type recurrence',
+			description:
+				'Requires FluentBooking Pro. Make one booking of an event type repeat daily, weekly, monthly or yearly, or turn that off.',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/recurring-settings',
+				pro: true,
+				rootProperty: 'event',
 			}),
 		},
 		{
@@ -339,6 +432,32 @@ export const eventTypeOperations: INodeProperties = {
 				preSend: [jsonToBody('notifications', 'Notifications', 'notifications')],
 			}),
 		},
+		{
+			name: 'Update Payment Settings',
+			value: 'updatePaymentSettings',
+			action: 'Update event type payment settings',
+			description:
+				"Requires FluentBooking Pro. Replace how an event type takes payment. Start from 'Get Payment Settings'.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/payment-settings',
+				pro: true,
+				preSend: [jsonToBody('paymentSettings', 'Payment Settings', 'settings')],
+			}),
+		},
+		{
+			name: 'Update SMS Notifications',
+			value: 'updateSmsNotifications',
+			action: 'Update event type SMS notifications',
+			description:
+				"Requires FluentBooking Pro. Replace the text messages an event type sends. Start from 'Get SMS Notifications'.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/calendars/{calendarId}/events/{eventId}/sms-notifications',
+				pro: true,
+				preSend: [jsonToBody('smsNotifications', 'SMS Notifications', 'notifications')],
+			}),
+		},
 	],
 	default: 'getAll',
 };
@@ -366,6 +485,7 @@ export const eventTypeFields: INodeProperties[] = [
 				'update',
 				'updateBookingFields',
 				'updateNotifications',
+				...eventTypeProOperations,
 			]),
 		},
 	},
@@ -388,6 +508,7 @@ export const eventTypeFields: INodeProperties[] = [
 				'update',
 				'updateBookingFields',
 				'updateNotifications',
+				...eventTypeProOperations,
 			]),
 		},
 	},
@@ -398,11 +519,11 @@ export const eventTypeFields: INodeProperties[] = [
 	{
 		displayName: 'Copy From Event Type ID',
 		name: 'fromEventId',
-		description: 'The ID of the event type whose email notifications are copied',
+		description: 'The ID of the event type whose notifications are copied',
 		type: 'number',
 		default: 0,
 		required: true,
-		displayOptions: { show: show(['copyNotifications']) },
+		displayOptions: { show: show(['copyNotifications', 'copySmsNotifications']) },
 		routing: body('from_event_id'),
 	},
 	{
@@ -411,7 +532,7 @@ export const eventTypeFields: INodeProperties[] = [
 		type: 'collection',
 		placeholder: 'Add Option',
 		default: {},
-		displayOptions: { show: show(['getBookingFields', 'getNotifications']) },
+		displayOptions: { show: show(['getBookingFields', 'getNotifications', 'getSmsNotifications']) },
 		options: [
 			{
 				displayName: 'Include Smart Codes',
@@ -784,6 +905,8 @@ export const eventTypeFields: INodeProperties[] = [
 			},
 		},
 	},
+
+	...eventTypeProFields,
 
 	...outputFields(
 		show(['clone', 'create', 'get', 'getAll', 'getById', 'setAvailability', 'setLimits', 'update']),

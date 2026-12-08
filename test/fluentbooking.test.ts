@@ -240,6 +240,12 @@ describe('jsonToBody', () => {
 		expect(out2.body).toEqual({ notifications: { a: { enabled: true } } });
 	});
 
+	it('spreads an object into the body root when the path is empty', async () => {
+		const fields = context({ fields: '{"slug":"intro","custom_redirect":{"enabled":false}}' });
+		const out = await jsonToBody('fields', 'Settings', '').call(fields.ctx, request({ keep: 1 }));
+		expect(out.body).toEqual({ keep: 1, slug: 'intro', custom_redirect: { enabled: false } });
+	});
+
 	it('refuses text that is not a JSON object or list', async () => {
 		const bad = context({ fields: '{nope' });
 		await expect(jsonToBody('fields', 'Booking Fields', 'x').call(bad.ctx, request())).rejects.toThrow(

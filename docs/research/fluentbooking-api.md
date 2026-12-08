@@ -139,3 +139,15 @@ Source: `fluent-booking-pro` 2.6.0 (Chowderr's licence, 2026-12-08): `app/Http/R
 | Booking Note: Update | `PUT /schedules/{id}/notes/{note_id}` | `note` (required), `title`. A copy on a FluentCRM profile doesn't change. |
 | Booking Note: Delete | `DELETE /schedules/{id}/notes/{note_id}` | |
 | Booking: Update Transaction | `PUT /schedules/{id}/transactions/{transaction_id}` | Writes `status`, `vendor_charge_id` and `meta` every time (missing values are stored empty). Admin UI statuses: paid, pending, failed, refunded; meta keys `billing_address`, `shipping_address`, `payment_note`. Root `transaction`. |
+
+### Event type settings, one-off times, payment and SMS
+
+| Operation | Route | Notes |
+|---|---|---|
+| Set Hosts | `POST /calendars/{id}/events/{event_id}/assignments` | `team_members` (user IDs; each must own a non-team calendar or have `_access_permissions`), optional `organizer_id` (one of them). Replaces `settings.team_members`. Root `event`. |
+| Set Advanced Settings | `POST .../advanced-settings` | Top-level `slug` (required, must be free) plus `booking_title`, `submit_button_text`, `custom_redirect`, `requires_confirmation`, `multiple_booking`, `can_not_cancel`, `can_not_reschedule`. Every group is rebuilt from the request, so missing ones reset. Node sends the JSON as the body root. |
+| Set Recurrence | `POST .../recurring-settings` | `recurring_config.{enabled, is_count_fixed, max_count (0–24), interval (1–12), frequency (daily/weekly/monthly/yearly)}`. Turning it on turns off `multiple_booking`. |
+| Get One-Off Times | `GET .../event-available-slots` | `start_date`; slots are in the host's time zone (`author_timezone`), not echoed. |
+| Set One-Off Times | `POST .../event-availability` | `available_times` {date: [HH:MM]}, `reserve_time`. 422 once the event has pending/scheduled/completed bookings; group events take one time. `reserve_time` creates `reserved` bookings. |
+| Update Payment Settings | `POST .../payment-settings` | `settings` object as Get returns it; `enabled` yes/no, `driver` native/woo; native needs an enabled method and valid amounts. Gateways not configured are switched off. |
+| Get / Update / Copy SMS Notifications | `GET/POST .../sms-notifications`, `POST .../sms-notifications/clone` | Twilio texts keyed by name: `title`, `enabled`, `is_host`, `sms` {value, unit, body, number, reciever, send_to}. `with[]=smart_codes` on Get. Copy takes `from_event_id`. |
