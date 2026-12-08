@@ -214,6 +214,17 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['eventTypeWebhook', 'update', 'POST', '/calendars/{calendarId}/events/{eventId}/webhooks'],
 		['eventTypeWebhook', 'copy', 'POST', '/calendars/{calendarId}/events/{eventId}/webhooks/clone'],
 		['eventTypeWebhook', 'delete', 'DELETE', '/calendars/{calendarId}/events/{eventId}/webhooks/{webhookId}'],
+		['calendarConnection', 'getRemoteCalendars', 'GET', '/calendars/{calendarId}/integrations/remote-calendars'],
+		['calendarConnection', 'setConflictCalendars', 'POST', '/calendars/{calendarId}/integrations/remote-calendars/patch-conflicts'],
+		['calendarConnection', 'updateConnectionSettings', 'POST', '/calendars/{calendarId}/integrations/remote-calendars/patch-settings'],
+		['calendarConnection', 'setBookingCalendar', 'POST', '/calendars/{calendarId}/integrations/remote-calendars/sync-settings'],
+		['calendarConnection', 'disconnectRemoteCalendar', 'POST', '/calendars/{calendarId}/integrations/remote-calendars/disconnect-calendar'],
+		['calendarConnection', 'connectCalDav', 'POST', '/calendars/{calendarId}/integrations/remote-calendars/cal-dav-auth'],
+		['calendarConnection', 'getZoomConnection', 'GET', '/calendars/{calendarId}/integrations/zoom-connection'],
+		['calendarConnection', 'connectZoom', 'POST', '/calendars/{calendarId}/integrations/zoom-connection/add'],
+		['calendarConnection', 'disconnectZoom', 'POST', '/calendars/{calendarId}/integrations/zoom-connection/disconnect'],
+		['calendarConnection', 'getIntegrationFeed', 'GET', '/calendars/{calendarId}/integrations/general_integration_feed'],
+		['calendarConnection', 'disconnectIntegrationFeed', 'POST', '/calendars/{calendarId}/integrations/general_integration_feed/disconnect'],
 	])('%s.%s is %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -237,7 +248,34 @@ describe('Pro requests (from FluentBooking Pro 2.6.0 source, 2026-12-08)', () =>
 		['eventType', 'setOneOffTimes', 'reserveTime', 'reserve_time'],
 		['eventType', 'copySmsNotifications', 'fromEventId', 'from_event_id'],
 		['eventTypeWebhook', 'copy', 'fromEventId', 'from_event_id'],
+		['calendarConnection', 'setConflictCalendars', 'connectionId', 'meta_id'],
+		['calendarConnection', 'setConflictCalendars', 'conflictCheckIds', 'conflict_check_ids'],
+		['calendarConnection', 'disconnectRemoteCalendar', 'connectionId', 'meta_id'],
+		['calendarConnection', 'updateConnectionSettings', 'connectionId', 'meta_id'],
+		['calendarConnection', 'setBookingCalendar', 'remoteCalendarId', 'remote_calendar_config.id'],
+		['calendarConnection', 'setBookingCalendar', 'provider', 'remote_calendar_config.driver'],
+		['calendarConnection', 'connectCalDav', 'calDavProvider', 'driver_key'],
+		['calendarConnection', 'connectCalDav', 'calDavUsername', 'settings.username'],
+		['calendarConnection', 'connectCalDav', 'calDavPassword', 'settings.password'],
+		['calendarConnection', 'connectZoom', 'zoomAccountId', 'zoom_credentials.account_id'],
+		['calendarConnection', 'connectZoom', 'zoomClientId', 'zoom_credentials.client_id'],
+		['calendarConnection', 'connectZoom', 'zoomClientSecret', 'zoom_credentials.client_secret'],
+		['calendarConnection', 'disconnectIntegrationFeed', 'settingsKey', 'settings_key'],
 	])('%s.%s sends %s as %s', (resource, operation, name, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type: 'body', property });
+	});
+
+	it('sends the integration key as a query parameter on Get Integration Feed', () => {
+		expect(sendOf('calendarConnection', 'getIntegrationFeed', 'settingsKey')).toMatchObject({
+			type: 'query',
+			property: 'settings_key',
+		});
+	});
+
+	it('does not send the connection ID by itself on Set Booking Calendar', () => {
+		expect(sendOf('calendarConnection', 'setBookingCalendar', 'connectionId')).toBeUndefined();
+		expect(sendOf('calendarConnection', 'setBookingCalendar', 'remoteCalendarId')?.value).toContain(
+			'__||__',
+		);
 	});
 });
