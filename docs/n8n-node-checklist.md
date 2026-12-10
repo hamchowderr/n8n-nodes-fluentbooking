@@ -175,4 +175,4 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 
 ---
 
-The checklist is shared by every WPManageNinja node package; the copy in `hamchowderr/n8n-nodes-fluentcrm` also lists what changed in n8n's docs and tools since October 2026. A change to a requirement goes into both copies.
+The checklist is shared by every WPManageNinja node package; the copy in `otaku-solutions/n8n-nodes-fluentcrm` also lists what changed in n8n's docs and tools since October 2026. A change to a requirement goes into both copies.

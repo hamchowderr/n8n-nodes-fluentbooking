@@ -18,7 +18,7 @@ export class FluentbookingApi implements ICredentialType {
 		dark: 'file:../icons/fluentbooking.dark.svg',
 	};
 
-	documentationUrl = 'https://github.com/hamchowderr/n8n-nodes-fluentbooking#-credentials';
+	documentationUrl = 'https://github.com/otaku-solutions/n8n-nodes-fluentbooking#-credentials';
 
 	properties: INodeProperties[] = [
 		{
