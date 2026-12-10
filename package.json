@@ -3,7 +3,7 @@
   "version": "0.4.0",
   "description": "n8n community node for FluentBooking (WordPress appointment scheduling and booking plugin)",
   "license": "MIT",
-  "homepage": "https://github.com/hamchowderr/n8n-nodes-fluentbooking",
+  "homepage": "https://github.com/otaku-solutions/n8n-nodes-fluentbooking",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
@@ -19,7 +19,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hamchowderr/n8n-nodes-fluentbooking.git"
+    "url": "git+https://github.com/otaku-solutions/n8n-nodes-fluentbooking.git"
   },
   "publishConfig": {
     "access": "public"

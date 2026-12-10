@@ -6,12 +6,12 @@
 	"resources": {
 		"credentialDocumentation": [
 			{
-				"url": "https://github.com/hamchowderr/n8n-nodes-fluentbooking#-credentials"
+				"url": "https://github.com/otaku-solutions/n8n-nodes-fluentbooking#-credentials"
 			}
 		],
 		"primaryDocumentation": [
 			{
-				"url": "https://github.com/hamchowderr/n8n-nodes-fluentbooking#readme"
+				"url": "https://github.com/otaku-solutions/n8n-nodes-fluentbooking#readme"
 			}
 		]
 	}
